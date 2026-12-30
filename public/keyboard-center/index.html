@@ -1,0 +1,1024 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>RT-LINE 键盘中心 网页版</title>
+<style>
+:root{
+  /* ===== THEME 令牌：改主题只动这一块 ===== */
+  /* 基础面 */
+  --bg:#0a0a0a;
+  --panel:#141414;
+  --elev:#17181a;
+  --hover:#181818;
+  --hover-weak:#161616;
+  --hover-strong:#1d1d1d;
+  --line:#2e2e2e;
+  --line-soft:#232323;
+  --line-strong:#3a3a3c;
+  --line-hover:#3d3d3d;
+  /* 文字 */
+  --text:#e6e6e6;
+  --text-strong:#ffffff;
+  --muted:#a7a7a8;
+  --muted-dim:#7c7c7f;
+  --icon:#c9c9cd;
+  /* 品牌 / 状态 */
+  --accent:#00b8fc;
+  --accent-hover:#2ec5ff;
+  --accent-ink:#1a1a1a;
+  --brand-red:#ff3b30;
+  --warn:#ff3b30;
+  /* 键盘图形（SVG 通过 CSS 规则取这些变量上色） */
+  --kb-body-1:#d7d8dc; --kb-body-2:#a9abb1; --kb-body-3:#c9cbd1; --kb-body-4:#8e9096;
+  --kb-plate:#1a1b1f;
+  --kb-cap-1:#33343a; --kb-cap-2:#26272c; --kb-cap-3:#1b1c20;
+  --kb-cap-stroke:#121215;
+  --kb-edge:#000000;
+  /* 光晕 */
+  --glow-ring:#8f8f94;
+  --glow-core:rgba(255,255,255,.45);
+  --glow-soft:rgba(198,214,226,.5);
+  --glow-soft-2:rgba(198,214,226,.42);
+  /* 连接图标两态 */
+  --ic-idle:rgba(150,150,156,.6);
+  --ic-on:#ecf9ff;
+  /* 半透明层 / 强调色变体 */
+  --surface-2:#101010;
+  --surface-3:#232323;
+  --surface-4:#111111;
+  --surface-5:#101112;
+  --line-faint:#222222;
+  --accent-line:rgba(0,184,252,.34);
+  --accent-line-soft:rgba(0,184,252,.42);
+  --accent-bg:rgba(0,184,252,.08);
+  --accent-bg-soft:rgba(0,184,252,.07);
+  --accent-bg-strong:rgba(0,184,252,.16);
+  --accent-tint:#bdeaff;
+  --accent-tint-2:#66d5ff;
+  --accent-glow:rgba(0,184,252,.7);
+  --accent-dot:rgba(0,184,252,.95);
+  --warn-line:rgba(255,59,48,.42);
+  --warn-line-soft:rgba(255,59,48,.34);
+  --warn-bg:rgba(255,59,48,.16);
+  --warn-bg-soft:rgba(255,59,48,.06);
+  --warn-ink:#ff6f65;
+  --code:#9fdcff;
+  --scrim:rgba(0,0,0,.62);
+  --shadow-sheet:0 24px 64px rgba(0,0,0,.6);
+  --shadow-toast:0 14px 36px rgba(0,0,0,.55);
+  /* 尺度与字体 */
+  --header-h:56px;
+  --stage-h:400px;
+  --hero-scale:1;
+  --font-ui:"PingFang SC","Microsoft YaHei","Hiragino Sans GB",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --radius-pill:9999px;
+  --radius-card:14px;
+  --radius-sheet:16px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:var(--font-ui);
+  -webkit-font-smoothing:antialiased;
+  overflow-x:hidden;
+}
+button{font-family:inherit}
+.app{min-height:100vh;display:flex;flex-direction:column}
+
+/* ===== 顶栏 ===== */
+.topbar{
+  position:sticky;top:0;z-index:20;
+  height:var(--header-h);flex:none;
+  display:flex;align-items:center;gap:16px;
+  padding:0 32px;
+  background:var(--bg);
+  border-bottom:1px solid var(--line);
+}
+.brand{
+  flex:none;display:flex;align-items:center;gap:14px;
+  background:transparent;border:0;padding:0;cursor:pointer;
+  color:var(--text);
+}
+.brand .mark{width:30px;height:30px;display:block;color:var(--text)}
+.brand .mark .dot{fill:var(--accent)}
+.brand-text{font-size:15px;font-weight:700;letter-spacing:-.2px;white-space:nowrap}
+.badge{
+  font-size:12px;font-weight:700;letter-spacing:-.48px;
+  padding:0 8px;line-height:20px;border-radius:4px;
+  color:var(--text);border:1px solid var(--line-strong);
+}
+.topbar-spacer{flex:1 1 auto}
+.tools{flex:none;display:flex;align-items:center;gap:16px}
+.icon-btn{
+  width:40px;height:40px;flex:none;
+  display:flex;align-items:center;justify-content:center;
+  background:transparent;border:0;border-radius:10px;cursor:pointer;
+  color:var(--icon);transition:background .18s ease,color .18s ease;
+}
+.icon-btn:hover{background:var(--hover);color:var(--text-strong)}
+.icon-btn svg{width:24px;height:24px;display:block}
+
+/* ===== 主区 ===== */
+main{flex:1 1 auto;display:flex;flex-direction:column;align-items:center}
+.spacer{width:100%}
+.s10{flex:10 1 0;min-height:28px}
+.s6{flex:6 1 0;min-height:18px}
+
+/* 设备舞台 */
+.stage{
+  position:relative;width:100%;height:var(--stage-h);
+  display:flex;align-items:center;justify-content:center;
+}
+.hero{
+  position:relative;flex:none;
+  width:719px;height:400px;
+  transform:scale(var(--hero-scale));
+  transform-origin:center center;
+}
+
+/* 连接方式指示 */
+.conn{
+  position:absolute;left:50%;top:-100px;
+  width:84px;height:144px;overflow:hidden;
+  transform:translateX(-50%);
+  pointer-events:none;
+}
+.conn::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(180deg,#0a0a0a 0,rgba(10,10,10,.86) 28px,rgba(10,10,10,0) 70px);
+}
+.conn .ic{
+  position:absolute;left:50%;bottom:0;
+  opacity:0;transition:opacity .5s ease,transform .8s cubic-bezier(.34,.05,.2,1),color .45s ease,filter .45s ease;
+}
+.conn .ic.on{opacity:1}
+.conn .ic svg{display:block;width:100%;height:100%}
+
+/* 无线接收器：静止在下 → 上滑，金属舌片隐去 */
+.conn .ic-dongle{width:46px;height:61px;transform:translate(-50%,-12px)}
+.conn .ic-dongle.active{transform:translate(-50%,-50px)}
+.conn .ic-dongle .metal{transition:opacity .45s ease}
+.conn .ic-dongle.active .metal{opacity:0}
+
+/* 有线：线头抬高 → 向下插入键盘 */
+.conn .ic-cable{width:34px;height:184px;transform:translate(-50%,-12px)}
+.conn .ic-cable.active{transform:translate(-50%,10px)}
+
+/* 蓝牙：常态暗 → 点亮 */
+.conn .ic-bt{width:64px;height:64px;transform:translate(-50%,-5px);color:var(--ic-idle)}
+.conn .ic-bt.active{color:var(--ic-on);filter:drop-shadow(0 0 9px var(--accent-glow))}
+
+/* 发光 */
+.glow{
+  position:absolute;top:50%;left:50%;
+  background:var(--glow-ring);opacity:0;pointer-events:none;
+  box-shadow:0 0 14px 3px var(--glow-core);
+  transition:opacity .9s ease;
+}
+.glow-kb{width:707px;height:290px;border-radius:20px;transform:translate(-50%,-52%)}
+/* 外围柔光：与机身四边等距外扩 12px，圆角半径＝机身圆角＋外扩量，保证四边四角厚度一致 */
+.glow-aura{
+  width:751px;height:334px;border-radius:38px;
+  background:var(--glow-soft);
+  box-shadow:none;
+  filter:blur(10px);
+  transform:translate(-50%,-52%);
+}
+.glow.on{opacity:.92}
+
+/* ===== 主题落地：SVG 内部取色（属性里的值仅在 CSS 失效时兜底） ===== */
+.brand .mark .brand-path{fill:var(--brand-red)}
+#devKb .body-edge{stroke:var(--kb-edge)}
+#devKb .plate{fill:var(--kb-plate)}
+#devKb .cap{stroke:var(--kb-cap-stroke)}
+#bodyGrad stop:nth-of-type(1){stop-color:var(--kb-body-1)}
+#bodyGrad stop:nth-of-type(2){stop-color:var(--kb-body-2)}
+#bodyGrad stop:nth-of-type(3){stop-color:var(--kb-body-3)}
+#bodyGrad stop:nth-of-type(4){stop-color:var(--kb-body-4)}
+#capGrad stop:nth-of-type(1){stop-color:var(--kb-cap-1)}
+#capGrad stop:nth-of-type(2){stop-color:var(--kb-cap-2)}
+#capGrad stop:nth-of-type(3){stop-color:var(--kb-cap-3)}
+
+/* 设备本体 */
+.device{
+  position:absolute;top:50%;left:50%;
+  opacity:0;pointer-events:none;
+  transition:opacity .8s ease;
+}
+.device-kb{width:729px;height:326px;transform:translate(-50%,-52%)}
+.device.on{opacity:1}
+.device svg{display:block;width:100%;height:100%}
+
+/* 按钮区 */
+.cta{
+  flex:none;display:flex;flex-direction:column;align-items:center;
+  gap:16px;padding:0 24px;
+}
+.cta-row{display:flex;align-items:center;gap:16px;flex-wrap:wrap;justify-content:center}
+.btn{
+  height:56px;padding:0 46px;
+  border-radius:var(--radius-pill);border:2px solid transparent;
+  font-size:14px;font-weight:700;letter-spacing:-.28px;
+  cursor:pointer;transition:background .18s ease,color .18s ease,border-color .18s ease,transform .12s ease;
+  white-space:nowrap;
+}
+.btn:active{transform:scale(.985)}
+.btn.ghost{background:transparent;border-color:var(--line);color:var(--text)}
+.btn.ghost:hover{background:var(--hover);border-color:var(--line-hover)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{background:var(--accent-hover);border-color:var(--accent-hover)}
+.link{
+  height:32px;padding:0 11px;
+  background:transparent;border:1px solid transparent;border-radius:var(--radius-pill);
+  font-size:14px;font-weight:700;letter-spacing:-.28px;
+  color:var(--muted);cursor:pointer;transition:color .18s ease,background .18s ease;
+}
+.link:hover{color:var(--text);background:var(--hover-weak)}
+
+/* ===== 弹层（入口占位） ===== */
+.sheet-wrap{
+  position:fixed;inset:0;z-index:60;
+  display:none;align-items:center;justify-content:center;
+  padding:24px;
+}
+.sheet-wrap.open{display:flex}
+.sheet-backdrop{position:absolute;inset:0;background:var(--scrim);backdrop-filter:blur(2px)}
+.sheet{
+  position:relative;width:100%;max-width:520px;
+  background:var(--panel);border:1px solid var(--line);border-radius:16px;
+  padding:24px 24px 20px;
+  box-shadow:var(--shadow-sheet);
+  animation:sheet-in .18s ease;
+}
+@keyframes sheet-in{from{opacity:0;transform:translateY(8px) scale(.99)}to{opacity:1;transform:none}}
+.sheet h2{
+  margin:0 0 12px;font-size:18px;font-weight:700;letter-spacing:-.2px;
+}
+.sheet-body{font-size:14px;line-height:1.72;color:var(--muted)}
+.sheet-body p{margin:0 0 10px}
+.sheet-body ol{margin:0 0 10px;padding-left:20px}
+.sheet-body li{margin-bottom:6px}
+.sheet-body .kv{display:flex;gap:12px;padding:10px 0;border-top:1px solid var(--line-soft)}
+.sheet-body .kv:first-of-type{border-top:0}
+.sheet-body .kv b{color:var(--text);font-weight:600;min-width:104px}
+.sheet-close{
+  margin-top:18px;height:40px;padding:0 22px;
+  border-radius:var(--radius-pill);border:1px solid var(--line);
+  background:transparent;color:var(--text);
+  font-size:13px;font-weight:700;cursor:pointer;
+}
+.sheet-close:hover{background:var(--hover-strong)}
+
+/* ===== 已连接：设备主页 ===== */
+[hidden]{display:none!important}
+.home{max-width:900px;margin:0 auto;padding:0 24px}
+.home-state{
+  display:inline-flex;align-items:center;gap:8px;height:28px;padding:0 13px;
+  border-radius:var(--radius-pill);border:1px solid var(--accent-line);
+  background:var(--accent-bg);color:var(--accent-tint);font-size:12px;font-weight:700;
+}
+.home-state .dot{width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px var(--accent-dot)}
+.home h1{margin:16px 0 8px;font-size:28px;font-weight:700;letter-spacing:-.5px}
+.home-meta{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.home-meta b{color:var(--text);font-weight:600}
+.home-kb{
+  width:min(660px,86vw);margin:28px auto 6px;
+  filter:drop-shadow(0 0 14px var(--glow-soft-2));
+}
+.home-kb svg{display:block;width:100%;height:auto}
+.home-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:36px 0 0}
+.home-card{
+  text-align:left;padding:18px 18px 16px;
+  background:var(--panel);border:1px solid var(--line);border-radius:14px;
+  color:var(--text);cursor:pointer;
+  transition:background .18s ease,border-color .18s ease,transform .12s ease;
+}
+.home-card:hover{background:var(--hover);border-color:var(--line-hover)}
+.home-card:active{transform:scale(.99)}
+.home-card b{display:block;font-size:15px;font-weight:700;margin-bottom:6px;letter-spacing:-.2px}
+.home-card span{display:block;font-size:12.5px;line-height:1.6;color:var(--muted)}
+.home-actions{display:flex;gap:12px;justify-content:center;margin:36px 0 0}
+
+/* ===== 轻提示 ===== */
+.toast{
+  position:fixed;left:50%;bottom:36px;z-index:80;
+  display:flex;align-items:center;gap:10px;
+  padding:11px 18px;border-radius:12px;
+  background:var(--elev);border:1px solid var(--line);color:var(--text);
+  font-size:13px;font-weight:600;white-space:nowrap;
+  box-shadow:var(--shadow-toast);
+  opacity:0;transform:translate(-50%,14px);pointer-events:none;
+  transition:opacity .18s ease,transform .18s ease;
+}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.toast.bad{border-color:var(--warn-line)}
+.toast i{
+  flex:0 0 auto;width:18px;height:18px;border-radius:50%;font-style:normal;
+  display:grid;place-items:center;font-size:12px;font-weight:700;
+  background:var(--warn-bg);color:var(--warn-ink);
+}
+.toast.ok i{background:var(--accent-bg-strong);color:var(--accent-tint-2)}
+
+@media (max-width:720px){
+  .home-cards{grid-template-columns:1fr}
+  .home h1{font-size:22px}
+}
+
+/* ===== 连接我的设备：向导面板 ===== */
+.conn-tabs{display:flex;gap:6px;margin:0 0 14px;padding:4px;background:var(--surface-2);border:1px solid var(--line-soft);border-radius:12px}
+.conn-tab{
+  flex:1 1 0;height:34px;border:0;border-radius:9px;background:transparent;
+  color:var(--muted);font-size:13px;font-weight:700;cursor:pointer;
+  transition:background .18s ease,color .18s ease;
+}
+.conn-tab:hover{color:var(--text)}
+.conn-tab.on{background:var(--surface-3);color:var(--text)}
+.conn-steps{margin:0 0 14px;padding:12px 14px 13px;background:var(--surface-4);border:1px solid var(--line-soft);border-radius:12px}
+.conn-steps ol{margin:0;padding-left:18px;font-size:13px;line-height:1.75}
+.conn-steps li{margin-bottom:4px}
+.conn-steps .tip{display:block;margin-top:9px;padding-top:9px;border-top:1px solid var(--line-faint);font-size:12px;line-height:1.6;color:var(--muted-dim)}
+.conn-actions{display:flex;gap:10px;margin:0 0 14px}
+.conn-actions .btn{height:42px;padding:0 18px;font-size:13px;border-radius:var(--radius-pill)}
+.conn-status{font-size:13px;line-height:1.65;color:var(--muted);min-height:1px}
+.conn-res{margin-top:4px;padding:12px 14px;border:1px solid var(--line-soft);border-radius:12px;background:var(--surface-5)}
+.conn-status.ok .conn-res{border-color:var(--accent-line-soft);background:var(--accent-bg-soft)}
+.conn-status.bad .conn-res{border-color:var(--warn-line-soft);background:var(--warn-bg-soft)}
+.conn-res .row{display:flex;gap:10px;padding:3px 0;align-items:baseline}
+.conn-res .row b{min-width:88px;flex:0 0 88px;color:var(--text);font-weight:600}
+.conn-res .row span{color:var(--muted);word-break:break-all}
+.conn-code{font-family:var(--font-mono);font-size:12px;color:var(--code)}
+
+/* ===== 响应式 ===== */
+@media (max-width:900px){
+  :root{--hero-scale:.82}
+}
+@media (max-width:720px){
+  :root{--hero-scale:.62;--stage-h:330px}
+  .topbar{padding:0 16px;gap:10px}
+  .brand-text{font-size:13px}
+  .badge{display:none}
+  .btn{height:52px;padding:0 30px}
+}
+@media (max-width:520px){
+  :root{--hero-scale:.46;--stage-h:260px}
+  .brand-text{font-size:12px;white-space:normal;line-height:1.2}
+  .brand .mark{width:26px;height:26px}
+  .cta-row{gap:12px;width:100%}
+  .btn{flex:1 1 auto;min-width:0;padding:0 20px;font-size:13px}
+}
+@media (prefers-reduced-motion:reduce){
+  .device,.glow,.conn .ic{transition:none}
+  .sheet{animation:none}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ===== 顶栏 ===== -->
+  <header class="topbar">
+    <button class="brand" type="button" data-open="about">
+      <svg class="mark" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path class="brand-path" d="M13.6 1.6 4.2 13.1c-.3.4 0 .9.5.9h5.1l-1.3 7.6c-.1.5.5.8.8.4l9.5-11.6c.3-.4 0-.9-.5-.9h-5.2l1.3-7.3c.1-.5-.5-.8-.8-.4Z" fill="#ff3b30"/>
+      </svg>
+      <span class="brand-text">RT-LINE 键盘中心 网页版</span>
+      <span class="badge">Beta</span>
+    </button>
+    <div class="topbar-spacer"></div>
+    <div class="tools">
+      <button class="icon-btn" type="button" data-open="download" aria-label="下载客户端">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 4v10"/>
+          <path d="M8.2 10.4 12 14.2l3.8-3.8"/>
+          <path d="M4.5 18.5h15"/>
+        </svg>
+      </button>
+      <button class="icon-btn" type="button" data-open="settings" aria-label="设置">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3.2"/>
+          <path d="M19.4 12a7.4 7.4 0 0 0-.1-1.2l1.9-1.4-1.9-3.3-2.2.9a7.4 7.4 0 0 0-2-1.2L14.7 3h-3.7l-.4 2.5a7.4 7.4 0 0 0-2 1.2l-2.2-.9-1.9 3.3 1.9 1.4a7.4 7.4 0 0 0 0 2.4l-1.9 1.4 1.9 3.3 2.2-.9a7.4 7.4 0 0 0 2 1.2l.4 2.5h3.7l.4-2.5a7.4 7.4 0 0 0 2-1.2l2.2.9 1.9-3.3-1.9-1.4c.07-.4.1-.8.1-1.2Z"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- ===== 主区 ===== -->
+  <main id="viewIdle">
+    <div class="spacer s10"></div>
+
+    <section class="stage" aria-label="未连接设备">
+      <div class="hero">
+
+        <!-- 连接方式：接收器 / 有线 / 蓝牙（图形由脚本里的 ICONS 常量注入） -->
+        <div class="conn" aria-hidden="true">
+          <div class="ic ic-dongle"></div>
+          <div class="ic ic-cable"></div>
+          <div class="ic ic-bt"></div>
+        </div>
+
+        <!-- 发光：外围柔光 + 内侧贴边光 -->
+        <div class="glow glow-aura"></div>
+        <div class="glow glow-kb"></div>
+
+        <!-- 设备本体 -->
+        <div class="device device-kb on" id="devKb"></div>
+      </div>
+    </section>
+
+    <div class="spacer s6"></div>
+
+    <section class="cta">
+      <div class="cta-row">
+        <button class="btn ghost" type="button" data-open="devices">支持的设备</button>
+        <button class="btn primary" type="button" data-open="connect">连接我的设备</button>
+      </div>
+      <button class="link" type="button" data-open="guide">如何连接您的设备</button>
+    </section>
+
+    <div class="spacer s6"></div>
+  </main>
+
+  <!-- ===== 已连接：设备主页（#/home） ===== -->
+  <main id="viewHome" hidden>
+    <div class="spacer s6"></div>
+    <section class="home">
+      <div class="home-state"><span class="dot"></span>已连接</div>
+      <h1 id="homeName">RT-LINE 键盘</h1>
+      <div class="home-meta" id="homeMeta"></div>
+      <div class="home-kb" id="homeKb"></div>
+      <div class="home-cards">
+        <button class="home-card" type="button" data-open="keymap">
+          <b>改键与分层</b><span>逐键改键、层切换、Tap-Hold 配置</span>
+        </button>
+        <button class="home-card" type="button" data-open="lighting">
+          <b>灯光与灯效</b><span>单键灯、呼吸与律动效果</span>
+        </button>
+        <button class="home-card" type="button" data-open="macro">
+          <b>宏与旋钮</b><span>宏序列录制、旋钮功能分配</span>
+        </button>
+      </div>
+      <div class="home-actions">
+        <button class="btn ghost" type="button" id="btnBackIdle">返回未连接页</button>
+        <button class="btn primary" type="button" id="btnDisconnect">断开连接</button>
+      </div>
+    </section>
+    <div class="spacer s6"></div>
+  </main>
+</div>
+
+<!-- 轻提示 -->
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<!-- ===== 入口弹层（占位，便于后续接真实页面） ===== -->
+<div class="sheet-wrap" id="sheet" aria-hidden="true">
+  <div class="sheet-backdrop" data-close="1"></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <h2 id="sheetTitle"></h2>
+    <div class="sheet-body" id="sheetBody"></div>
+    <button class="sheet-close" type="button" data-close="1">知道了</button>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   1. 键盘 / 小配列 SVG 生成（纯矢量，无外部素材）
+   ========================================================= */
+const KB_W = 729, KB_H = 326, KB_PAD = 19, KB_PADY = 25, KB_GAP = 3.4, KB_ROWS = 6;
+
+/* 每行按键宽度：数字＝u；也可写 [u, 额外留白px] —— 键宽不变，只在该键右侧多留 N 像素间距 */
+const KB_LAYOUT = [
+  { keys: [[1,10],1,1,1,[1,10],1,1,1,[1,10],1,1,1,[1,10],1] },
+  { keys: [1,1,1,1,1,1,1,1,1,1,1,1,1,2] },
+  { keys: [1.5,1,1,1,1,1,1,1,1,1,1,1,1,1.5] },
+  { keys: [1.75,1,1,1,1,1,1,1,1,1,1,1,2.25] },
+  { keys: [2.25,1,1,1,1,1,1,1,1,1,1,[1.5,6],1] },
+  { keys: [1.25,1.25,1.25,6,1,1,[1,6],1,1,1] }
+];
+
+function keyboardSVG(){
+  const innerW = KB_W - KB_PAD * 2;
+  const innerH = KB_H - KB_PADY * 2;
+  const rowH   = (innerH - KB_GAP * (KB_ROWS - 1)) / KB_ROWS;
+  const unitW  = (innerW + KB_GAP) / 16;
+
+  let caps = '';
+  KB_LAYOUT.forEach((row, ri) => {
+    const y = KB_PADY + ri * (rowH + KB_GAP);
+    let x = KB_PAD;
+    row.keys.forEach((item) => {
+      const u     = Array.isArray(item) ? item[0] : item;      /* u 数 */
+      const extra = Array.isArray(item) ? item[1] : 0;         /* 该键右侧额外留白 px */
+      const kw    = u * unitW - KB_GAP;                        /* 键宽只由 u 决定 */
+      caps += '<rect x="' + x.toFixed(2) + '" y="' + y.toFixed(2) + '" width="' + kw.toFixed(2) +
+              '" height="' + rowH.toFixed(2) + '" rx="7" class="cap" fill="url(#capGrad)" stroke="#121215" stroke-width="1"/>';
+      x += u * unitW + extra;
+    });
+  });
+
+  /* 旋钮已移除：右上角预留的 2u 空间留空（可放屏幕/铭牌） */
+
+  return '<svg viewBox="0 0 ' + KB_W + ' ' + KB_H + '" fill="none" xmlns="http://www.w3.org/2000/svg">' +
+    '<defs>' +
+      '<linearGradient id="bodyGrad" x1="0" y1="0" x2="0.35" y2="1">' +
+        '<stop offset="0" stop-color="#d7d8dc"/><stop offset="0.42" stop-color="#a9abb1"/>' +
+        '<stop offset="0.78" stop-color="#c9cbd1"/><stop offset="1" stop-color="#8e9096"/>' +
+      '</linearGradient>' +
+      '<linearGradient id="capGrad" x1="0" y1="0" x2="0" y2="1">' +
+        '<stop offset="0" stop-color="#33343a"/><stop offset="0.55" stop-color="#26272c"/><stop offset="1" stop-color="#1b1c20"/>' +
+      '</linearGradient>' +
+      '<linearGradient id="knobGrad" x1="0" y1="0" x2="0.6" y2="1">' +
+        '<stop offset="0" stop-color="#e2e4e9"/><stop offset="0.5" stop-color="#a8abb1"/><stop offset="1" stop-color="#7f8288"/>' +
+      '</linearGradient>' +
+      '<radialGradient id="knobInner" cx="0.4" cy="0.34" r="0.8">' +
+        '<stop offset="0" stop-color="#4a4d54"/><stop offset="1" stop-color="#1d1e22"/>' +
+      '</radialGradient>' +
+    '</defs>' +
+    /* 底座 */
+    '<rect x="1" y="8" width="' + (KB_W - 2) + '" height="' + (KB_H - 16) + '" rx="26" class="body-edge" fill="url(#bodyGrad)" stroke="#000" stroke-opacity=".55" stroke-width="1.5"/>' +
+    '<rect x="7" y="13" width="' + (KB_W - 14) + '" height="' + (KB_H - 26) + '" rx="21" class="plate" fill="#1a1b1f" opacity=".92"/>' +
+    caps +
+    '</svg>';
+}
+
+document.getElementById('devKb').innerHTML = keyboardSVG();
+
+/* =========================================================
+   1b. ICONS：三个连接方式图标（★ 替换图标只改这一段）
+   设计交付约定：
+     1) 文件名/键名保持 ic-bt / ic-cable / ic-dongle，直接换这里的字符串即可
+     2) 蓝牙必须写 stroke="currentColor"（或 fill="currentColor"），两态颜色由 CSS 控制
+     3) 接收器必须保留 <g class="metal"> —— 上滑时这一层淡出
+     4) 有线插头画在图的下方、线从顶部出框（容器 overflow:hidden，插入动作靠整体下移）
+     5) viewBox 比例变了，要同步 CSS 里 .ic-* 的宽高与 .conn 的 top
+   ========================================================= */
+const ICONS = {
+  dongle:
+    '<svg viewBox="0 0 46 61" fill="none">' +
+      '<defs>' +
+        '<linearGradient id="mMetal" x1="0" y1="0" x2="1" y2="1">' +
+          '<stop offset="0" stop-color="#cfd2d6"/><stop offset=".5" stop-color="#9a9da3"/><stop offset="1" stop-color="#c7cad0"/>' +
+        '</linearGradient>' +
+        '<linearGradient id="mBody" x1="0" y1="0" x2="1" y2="1">' +
+          '<stop offset="0" stop-color="#6e7076"/><stop offset=".45" stop-color="#3d3f45"/><stop offset="1" stop-color="#5c5e64"/>' +
+        '</linearGradient>' +
+      '</defs>' +
+      '<g class="metal">' +
+        '<rect x="13" y="1" width="20" height="16" rx="2.5" fill="url(#mMetal)"/>' +
+        '<rect x="17" y="5" width="5" height="4" rx="1" fill="#2f3136" opacity=".75"/>' +
+      '</g>' +
+      '<rect x="6" y="14" width="34" height="46" rx="9" fill="url(#mBody)"/>' +
+      '<rect x="6.8" y="14.8" width="32.4" height="44.4" rx="8.2" stroke="#8b8e94" stroke-opacity=".35"/>' +
+      '<circle cx="23" cy="46" r="2.6" fill="#9fe6ff" opacity=".55"/>' +
+    '</svg>',
+  cable:
+    '<svg viewBox="0 0 34 184" fill="none" preserveAspectRatio="none">' +
+      '<defs>' +
+        '<linearGradient id="cCable" x1="0" y1="0" x2="1" y2="0">' +
+          '<stop offset="0" stop-color="#3a3c42"/><stop offset=".45" stop-color="#7e828a"/><stop offset="1" stop-color="#35373c"/>' +
+        '</linearGradient>' +
+        '<linearGradient id="cPlug" x1="0" y1="0" x2="1" y2="1">' +
+          '<stop offset="0" stop-color="#d9dce1"/><stop offset=".5" stop-color="#9b9ea4"/><stop offset="1" stop-color="#cdd0d6"/>' +
+        '</linearGradient>' +
+      '</defs>' +
+      '<rect x="14.5" y="0" width="5" height="158" rx="2.5" fill="url(#cCable)"/>' +
+      '<rect x="7" y="152" width="20" height="14" rx="4" fill="url(#cPlug)"/>' +
+      '<rect x="9.5" y="164" width="15" height="16" rx="4" fill="url(#cPlug)"/>' +
+      '<rect x="13" y="168" width="8" height="3.5" rx="1.6" fill="#33353a" opacity=".55"/>' +
+    '</svg>',
+  bt:
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" ' +
+      'stroke-linecap="round" stroke-linejoin="round">' +
+      '<path d="M7 8l10 8l-5 4l0 -16l5 4l-10 8"/>' +
+    '</svg>'
+};
+
+[['ic-dongle', 'dongle'], ['ic-cable', 'cable'], ['ic-bt', 'bt']].forEach(([cls, key]) => {
+  const host = document.querySelector('.conn .' + cls);
+  if (host) host.insertAdjacentHTML('afterbegin', ICONS[key]);
+});
+
+/* =========================================================
+   2. 未连接状态动画
+   每种连接方式都是两段状态：
+     静止（无灯效） → 动作（插头下探 / 接收器上滑 / 蓝牙点亮）+ 键盘四周光晕
+   ========================================================= */
+/* 播放顺序：有线 → 2.4G 接收器 → 蓝牙（与 DOM 里的排列顺序解耦，改这里即可换顺序） */
+const ICON_ORDER = ['ic-cable', 'ic-dongle', 'ic-bt'];
+const icons  = ICON_ORDER.map(c => document.querySelector('.conn .' + c)).filter(Boolean);
+const glows  = Array.from(document.querySelectorAll('.glow'));
+function setGlow(on){ glows.forEach(g => g.classList.toggle('on', on)); }
+
+/* ★ 动效节奏：只改这一处就能整体调快/调慢（单位 ms；位移距离在 CSS 里） */
+const MOTION = {
+  active:    700,   // 进入"动作"状态
+  idle:     3100,   // 回到"静止"状态
+  next:     4600,   // 切换到下一种连接方式
+  glowDelay: { cable: 520, dongle: 520, bt: 120 } // 动作到位后多久亮灯
+};
+const T_ACTIVE = MOTION.active, T_IDLE = MOTION.idle, T_NEXT = MOTION.next;
+
+let seqIdx = 0;
+let timers = [];
+
+function later(fn, ms){ timers.push(setTimeout(fn, ms)); }
+function clearTimers(){ timers.forEach(clearTimeout); timers = []; }
+
+function cycle(){
+  clearTimers();
+  const el = icons[seqIdx];
+
+  /* 静止态：图标就位，无灯效 */
+  icons.forEach((x, k) => {
+    x.classList.toggle('on', k === seqIdx);
+    if (k !== seqIdx) x.classList.remove('active');
+  });
+  el.classList.remove('active');
+  setGlow(false);
+
+  /* 动作：有线插头向下插入键盘 / 接收器上滑、金属舌片隐去 / 蓝牙点亮 */
+  later(() => {
+    el.classList.add('active');
+    /* 灯效在"动作到位"后再亮：有线/接收器要等位移完成，蓝牙点亮即刻 */
+    const delay = el.classList.contains('ic-bt') ? MOTION.glowDelay.bt : MOTION.glowDelay.cable;
+    later(() => setGlow(true), delay);
+  }, T_ACTIVE);
+
+  /* 复位：动作复归，灯效熄灭 */
+  later(() => {
+    el.classList.remove('active');
+    setGlow(false);
+  }, T_IDLE);
+
+  /* 换下一种连接方式 */
+  later(() => {
+    seqIdx = (seqIdx + 1) % icons.length;
+    cycle();
+  }, T_NEXT);
+}
+
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+if (!reduceMotion) {
+  cycle();
+} else {
+  icons[0].classList.add('on');
+  setGlow(true);
+}
+
+/* =========================================================
+   3. 入口占位：所有按钮保留，点击给出说明
+   ========================================================= */
+const CONTENT = {
+  about: {
+    title: 'RT-LINE 键盘中心 网页版',
+    body: '<p>首页展示版。当前页面只还原「未连接设备」状态下的舞台动画与布局，用于确认视觉方向。</p>' +
+          '<p>正式版本将在这里接入设备识别、固件版本校验与登录态。</p>'
+  },
+  download: {
+    title: '下载 RT-LINE 客户端',
+    body: '<p>桌面客户端（Windows / macOS）用于固件刷写、通信日志与产线初始化，网页版不承载这三项能力。</p>' +
+          '<p>入口已保留，接入下载地址即可。</p>'
+  },
+  settings: {
+    title: '设置',
+    body: '<div class="kv"><b>界面主题</b><span>深色（跟随系统）</span></div>' +
+          '<div class="kv"><b>快速改键</b><span>改完一个键自动跳到下一个</span></div>' +
+          '<div class="kv"><b>键盘定义</b><span>导入 keyboard.json</span></div>' +
+          '<p style="margin-top:12px">设置项为占位，后续按需要开放。</p>'
+  },
+  devices: {
+    title: '支持的设备',
+    body: '<div class="kv"><b>RT-LINE 75</b><span>三模 · 84 键 · 旋钮 + TFT</span></div>' +
+          '<div class="kv"><b>RT-LINE 60</b><span>三模 · 61 键</span></div>' +
+          '<div class="kv"><b>RT-LINE Pad</b><span>三模 · 12 键 · 大旋钮</span></div>' +
+          '<p style="margin-top:12px">设备列表为占位，接入 keyboard.json 后按实际型号展示。</p>'
+  },
+  keymap: {
+    title: '改键与分层',
+    body: '<p>逐键改键、多层切换（MO / TG / TO）与 Tap-Hold，走 VIA 0x0C 协议读写键盘定义。</p>' +
+          '<p>尚未接入配置页，此处为入口占位。</p>'
+  },
+  lighting: {
+    title: '灯光与灯效',
+    body: '<p>单键灯、整体呼吸、律动与随键触发效果。</p><p>尚未接入配置页，此处为入口占位。</p>'
+  },
+  macro: {
+    title: '宏与旋钮',
+    body: '<p>宏序列录制与回放、旋钮功能分配（音量 / 滚动 / 自定义层切换）。</p>' +
+          '<p>尚未接入配置页，此处为入口占位。</p>'
+  },
+  howto: {
+    title: '如何连接您的设备',
+    body: '<ol>' +
+          '<li>确认使用的是可传输数据的 USB 线，不要用只供电的充电线。</li>' +
+          '<li>把键盘切到 USB 有线模式，避免走蓝牙或 2.4G。</li>' +
+          '<li>点击「连接我的设备」，在浏览器弹窗中选择键盘并允许访问。</li>' +
+          '<li>连接成功后即可进入改键、分层、宏与旋钮配置。</li>' +
+          '</ol>' +
+          '<p>如果列表里看不到设备，先换一个 USB 口，或换用 Chromium 内核浏览器。</p>'
+  }
+};
+
+const sheet      = document.getElementById('sheet');
+const sheetTitle = document.getElementById('sheetTitle');
+const sheetBody  = document.getElementById('sheetBody');
+let lastFocus = null;
+
+/* =========================================================
+   4. 连接我的设备：向导 + WebHID 真实探测
+   ========================================================= */
+const CONN_MODES = {
+  usb: {
+    label: 'USB 有线',
+    steps: [
+      '用可传输数据的 USB-C 线连接键盘与电脑，不要用只供电的充电线',
+      '拨码开关拨到 USB 档位（只切协议，不影响供电通路）',
+      '点击下方「搜索并连接」，在浏览器弹窗里选中厂商自定义 HID 接口'
+    ],
+    tip: '浏览器只把厂商自定义接口（Usage Page 0xFF00 / 0xFF60 的 Raw HID）授权给网页；标准键盘接口被 HID 规范保护，不会出现在授权列表里。'
+  },
+  dongle: {
+    label: '2.4G 接收器',
+    steps: [
+      '把接收器插入电脑 USB 口，等系统枚举完成',
+      '键盘拨码开关切到 2.4G 档位，短按配对键确认已对上频',
+      '点击「搜索并连接」，在浏览器弹窗里选中厂商自定义 HID 接口'
+    ],
+    tip: '接收器在系统里同样枚举为 HID 设备，网页侧走的是与有线完全相同的 WebHID 通道；授权的是接收器，改键请求由它转发给键盘。'
+  },
+  bt: {
+    label: '蓝牙',
+    steps: [
+      '键盘长按 Fn + 蓝牙键进入配对，指示灯快闪',
+      '在系统「蓝牙」设置里配对并连接键盘',
+      '回到本页点击「检查连接状态」确认系统侧已连上'
+    ],
+    tip: '网页接管不了蓝牙 HID：Web Bluetooth 规范禁用了 HID 服务，浏览器也不提供蓝牙 HID 的设备授权接口。蓝牙模式下改键需要桌面客户端。'
+  }
+};
+
+let hidDev = null;
+let connMode = 'usb';
+
+function connErrHTML(e, prefix){
+  const name = (e && e.name) || 'Error';
+  const map = {
+    NotAllowedError: '浏览器拒绝了访问，需要由页面内的点击操作直接发起请求，且页面处于 HTTPS 或 localhost。',
+    SecurityError: '安全上下文不满足：WebHID 只允许在 HTTPS 或 localhost 下使用。',
+    NotFoundError: '没有匹配到厂商自定义接口。请确认键盘已切到对应模式，固件也已上报 Usage Page 0xFF00 / 0xFF60 接口。',
+    NetworkError: '设备被占用或系统拒绝打开，可能有其它程序（上位机、VIA、hidapi 工具）正持有该接口。',
+    InvalidStateError: '设备已断开。',
+    AbortError: '操作被取消。'
+  };
+  return '<div class="conn-res">' +
+    '<div class="row"><b>' + (prefix || '连接失败') + '</b><span class="conn-code">' + name + '</span></div>' +
+    '<div class="row"><b>原因</b><span>' + (map[name] || (e && e.message) || '未知错误') + '</span></div>' +
+    '</div>';
+}
+
+function hex4(n){ return '0x' + (n || 0).toString(16).toUpperCase().padStart(4, '0'); }
+
+function connDeviceHTML(d){
+  const cols = Array.from(d.collections || []).map(c => hex4(c.usagePage) + ' / ' + hex4(c.usage));
+  return '<div class="conn-res">' +
+    '<div class="row"><b>已连接</b><span>' + (d.productName || '未命名设备') + '</span></div>' +
+    '<div class="row"><b>VID : PID</b><span class="conn-code">' + hex4(d.vendorId) + ' : ' + hex4(d.productId) + '</span></div>' +
+    '<div class="row"><b>授权接口</b><span class="conn-code">' + (cols.join('　') || '—') + '</span></div>' +
+    '<div class="row"><b>下一步</b><span>厂商接口已可用，可接 VIA 0x0C 配置协议做改键与分层。</span></div>' +
+    '</div>';
+}
+
+function connSetStatus(kind, html){
+  const el = document.getElementById('connStatus');
+  if (!el) return;
+  el.className = 'conn-status' + (kind ? ' ' + kind : '');
+  el.innerHTML = html;
+}
+
+function connRenderTabs(){
+  const box = document.getElementById('connTabs');
+  if (!box) return;
+  box.innerHTML = '<div class="conn-tabs" role="tablist">' +
+    Object.keys(CONN_MODES).map(k =>
+      '<button class="conn-tab' + (k === connMode ? ' on' : '') + '" type="button" role="tab" ' +
+      'aria-selected="' + (k === connMode) + '" data-mode="' + k + '">' + CONN_MODES[k].label + '</button>'
+    ).join('') + '</div>';
+}
+
+function connRenderPane(){
+  const box = document.getElementById('connPane');
+  if (!box) return;
+  const m = CONN_MODES[connMode];
+  box.innerHTML = '<div class="conn-steps"><ol>' + m.steps.map(s => '<li>' + s + '</li>').join('') + '</ol>' +
+                  '<span class="tip">' + m.tip + '</span></div>';
+}
+
+function connRenderAction(){
+  const btn = document.getElementById('connGo');
+  if (!btn) return;
+  if (hidDev){ btn.textContent = '断开连接'; btn.dataset.act = 'disconnect'; }
+  else if (connMode === 'bt'){ btn.textContent = '检查连接状态'; btn.dataset.act = 'check'; }
+  else { btn.textContent = '搜索并连接'; btn.dataset.act = 'connect'; }
+}
+
+/* --- 轻提示 --- */
+let toastTimer = null;
+function toast(msg, kind){
+  const el = document.getElementById('toast');
+  if (!el) return;
+  el.className = 'toast on' + (kind ? ' ' + kind : '');
+  el.innerHTML = '<i>' + (kind === 'ok' ? '✓' : '!') + '</i><span>' + msg + '</span>';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.className = 'toast' + (kind ? ' ' + kind : ''); }, 3200);
+}
+
+/* 只按厂商自定义 Usage Page 过滤，不锁 VID/PID */
+const HID_FILTERS = [
+  { usagePage: 0xFF60, usage: 0x61 },   /* VIA Raw HID */
+  { usagePage: 0xFF00 },
+  { usagePage: 0xFF00, usage: 0x01 },
+  { usagePage: 0xFF31 }
+];
+
+/* 点击即弹浏览器原生 HID 授权框：没选到 → 提示；连上 → 进设备主页 */
+async function connectFlow(){
+  if (hidDev){ location.hash = '#/home'; return; }
+  if (!('hid' in navigator)){
+    toast('当前浏览器不支持 WebHID，请用 Chrome / Edge 打开', 'bad');
+    return;
+  }
+  let picked = [];
+  try {
+    picked = await navigator.hid.requestDevice({ filters: HID_FILTERS });
+  } catch (e) {
+    const name = (e && e.name) || 'Error';
+    if (name === 'SecurityError'){ toast('需要 HTTPS 或 localhost 才能访问 HID 设备', 'bad'); return; }
+    if (name === 'NotAllowedError'){ toast('请求需由页面内的点击直接发起', 'bad'); return; }
+    toast('无法访问 HID 设备（' + name + '）', 'bad');
+    return;
+  }
+  if (!picked || !picked.length){ toast('找不到可用的 HID 设备', 'bad'); return; }
+  const d = picked[0];
+  try {
+    if (!d.opened) await d.open();
+  } catch (e) {
+    const name = (e && e.name) || 'Error';
+    if (name === 'NetworkError'){ toast('接口被占用，先关闭上位机 / VIA 再试', 'bad'); return; }
+    toast('HID 设备打开失败（' + name + '）', 'bad');
+    return;
+  }
+  hidDev = d;
+  if (document.getElementById('connGo')) connRenderAction();
+  location.hash = '#/home';
+}
+
+async function disconnectDevice(){
+  const name = hidDev ? (hidDev.productName || '设备') : '设备';
+  try { if (hidDev && hidDev.opened) await hidDev.close(); } catch (e) { /* 已断开则忽略 */ }
+  hidDev = null;
+  if (document.getElementById('connGo')) connRenderAction();
+  if (location.hash === '#/home') location.hash = '#/';
+  else route();
+  toast(name + ' 已断开（浏览器仍保留授权）', 'ok');
+}
+
+async function btCheck(){
+  if (!('hid' in navigator)){
+    connSetStatus('bad', '<div class="conn-res"><div class="row"><b>当前浏览器不支持</b><span>无法读取已授权的 HID 设备。</span></div></div>');
+    return;
+  }
+  let list = [];
+  try { list = await navigator.hid.getDevices(); } catch (e) { connSetStatus('bad', connErrHTML(e, '读取失败')); return; }
+  connSetStatus('', '<div class="conn-res">' +
+    '<div class="row"><b>网页可见设备</b><span>' + (list.length ? list.length + ' 台已授权：' + list.map(d => d.productName || '未命名').join('、') + '（无法判断是否走蓝牙）' : '0 台') + '</span></div>' +
+    '<div class="row"><b>蓝牙说明</b><span>Web Bluetooth 禁用了 HID 服务，蓝牙键盘不会出现在网页授权列表里；系统侧已配对即可正常打字，改键请用桌面客户端。</span></div>' +
+    '</div>');
+}
+
+function openConnectGuide(){
+  lastFocus = document.activeElement;
+  sheetTitle.textContent = '如何连接您的设备';
+  sheetBody.innerHTML =
+    '<div id="connTabs"></div><div id="connPane"></div>' +
+    '<div class="conn-actions">' +
+      '<button class="btn primary" id="connGo" type="button">搜索并连接</button>' +
+      '<button class="btn ghost" id="connHow" type="button">连接说明</button>' +
+    '</div>' +
+    '<div class="conn-status" id="connStatus"></div>';
+  sheet.classList.add('open');
+  sheet.setAttribute('aria-hidden', 'false');
+  sheet.querySelector('.sheet-close').textContent = '关闭';
+  connRenderTabs(); connRenderPane(); connRenderAction();
+  if (hidDev) connSetStatus('ok', connDeviceHTML(hidDev));
+  sheet.querySelector('.sheet-close').focus();
+}
+
+/* 面板内交互：事件委托，避免每次切换重复绑定 */
+sheetBody.addEventListener('click', async (e) => {
+  const tab = e.target.closest('[data-mode]');
+  if (tab){
+    connMode = tab.dataset.mode;
+    connRenderTabs(); connRenderPane(); connRenderAction();
+    if (!hidDev) connSetStatus('', '');
+    return;
+  }
+  if (e.target.closest('#connHow')){ openSheet('howto'); return; }
+  if (!e.target.closest('#connGo')) return;
+  if (hidDev){ await disconnectDevice(); return; }
+  if (connMode === 'bt'){ await btCheck(); return; }
+  closeSheet();
+  await connectFlow();
+});
+
+/* =========================================================
+   5. 已连接主页（#/home）与路由
+   ========================================================= */
+function renderHome(){
+  const d = hidDev;
+  if (!d) return;
+  document.getElementById('homeName').textContent = d.productName || 'RT-LINE 键盘';
+  const cols = Array.from(d.collections || []).map(c => hex4(c.usagePage) + '/' + hex4(c.usage));
+  document.getElementById('homeMeta').innerHTML =
+    '<span><b>VID : PID</b> ' + hex4(d.vendorId) + ' : ' + hex4(d.productId) + '</span>' +
+    '<span><b>授权接口</b> ' + (cols.join('　') || '—') + '</span>' +
+    '<span><b>通道</b> WebHID · 已打开</span>';
+  const kbEl = document.getElementById('homeKb');
+  if (!kbEl.dataset.done){ kbEl.innerHTML = keyboardSVG(); kbEl.dataset.done = '1'; }
+}
+
+function route(){
+  const wantHome = location.hash === '#/home';
+  const onHome = wantHome && !!hidDev;
+  document.getElementById('viewIdle').hidden = onHome;
+  document.getElementById('viewHome').hidden = !onHome;
+
+  if (onHome){
+    renderHome();
+    clearTimers();
+    setGlow(false);
+  } else if (wantHome){
+    history.replaceState(null, '', location.pathname + location.search);
+    toast('找不到可用的 HID 设备，已回到未连接页', 'bad');
+    if (!reduceMotion){ clearTimers(); cycle(); }
+  } else if (!reduceMotion){
+    clearTimers(); cycle();
+  }
+  window.scrollTo(0, 0);
+}
+
+document.getElementById('btnDisconnect').addEventListener('click', disconnectDevice);
+document.getElementById('btnBackIdle').addEventListener('click', () => { location.hash = '#/'; });
+window.addEventListener('hashchange', route);
+
+/* 设备被物理拔掉时同步 UI */
+if ('hid' in navigator){
+  navigator.hid.addEventListener('disconnect', (ev) => {
+    if (ev.device !== hidDev) return;
+    hidDev = null;
+    if (document.getElementById('connGo')) connRenderAction();
+    toast('HID 设备已断开', 'bad');
+    if (location.hash === '#/home') location.hash = '#/';
+  });
+}
+
+
+function openSheet(key){
+  if (key === 'connect'){ connectFlow(); return; }
+  if (key === 'guide'){ openConnectGuide(); return; }
+  const data = CONTENT[key];
+  if (!data) return;
+  lastFocus = document.activeElement;
+  sheetTitle.textContent = data.title;
+  sheetBody.innerHTML = data.body;
+  sheet.classList.add('open');
+  sheet.setAttribute('aria-hidden', 'false');
+  sheet.querySelector('.sheet-close').textContent = '知道了';
+  sheet.querySelector('.sheet-close').focus();
+}
+
+function closeSheet(){
+  sheet.classList.remove('open');
+  sheet.setAttribute('aria-hidden', 'true');
+  if (lastFocus && lastFocus.focus) lastFocus.focus();
+}
+
+document.querySelectorAll('[data-open]').forEach(btn => {
+  btn.addEventListener('click', () => openSheet(btn.dataset.open));
+});
+sheet.querySelectorAll('[data-close]').forEach(el => {
+  el.addEventListener('click', closeSheet);
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && sheet.classList.contains('open')) closeSheet();
+});
+
+/* 首次进入按 hash 决定视图 */
+route();
+</script>
+</body>
+</html>

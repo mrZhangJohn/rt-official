@@ -1,0 +1,136 @@
+# 待填内容清单（自动生成，随时可重新跑）
+
+> 生成方式：`pwsh -File .\tools\content-report.ps1`
+> 每一条「硬编码文案」= 现在写死在页面里、切换语言时不会跟着变。
+> 处理办法：给它加 data-i18n 属性（值为词条 key），再到 src\data\strings.json 的每个语种节点里补一条同 key 的译文。
+
+## 一、必须替换的占位内容
+
+| 项 | 现在 | 位置 | 说明 |
+| --- | --- | --- | --- |
+| 客服邮箱 | redthundergame@gmail.com | contact.html、footer | 占位，必须换真实邮箱 |
+| 公司地址 | To be confirmed | contact.html | 等真实地址 |
+| 产品型号 | RTK-90 / RTK-75 / RTK-65 / RTM-* / RTA-* / RTC-* | keyboards / mice / audio / controllers | 我按配列起的占位名 |
+| 产品规格 | 各产品卡下方参数行 | 同上 | 需要真实参数 |
+| 产品图 | 3 张通用场景图复用 | img\ | 每个 SKU 一张 |
+| 联系方式表单 | action=mailto | contact.html | 建议换 Formspree 或 Worker+Resend |
+
+## 二、各页硬编码文案（需接 data-i18n）
+
+### about.html（6 处）
+
+- [ ] Engineering
+- [ ] Firmware in-house
+- [ ] Distribution
+- [ ] Ten marketplaces
+- [ ] Company
+- [ ] Shenzhen RedThunder E-Commerce Co., Ltd.
+
+### audio.html（15 处）
+
+- [ ] Headset · 50 mm
+- [ ] RTA-50
+- [ ] USB / 3.5 mm
+- [ ] Detachable mic
+- [ ] Inline volume + mute
+- [ ] Headset · ultra-light
+- [ ] RTA-Air
+- [ ] 3.5 mm only
+- [ ] Fabric ear pads
+- [ ] Fold-flat cups
+- [ ] Desktop
+- [ ] RTA-Desk
+- [ ] USB / AUX / BT
+- [ ] Headphone jack on front
+- [ ] Volume knob
+
+### contact.html（10 处）
+
+- [ ] redthundergame@gmail.com
+- [ ] redthundergame@gmail.com
+- [ ] Shenzhen RedThunder E-Commerce Co., Ltd.
+- [ ] Name
+- [ ] Email
+- [ ] Store / order number
+- [ ] Message
+- [ ] This form opens your mail client. Replace
+- [ ] action
+- [ ] Send
+
+### controllers.html（15 处）
+
+- [ ] Pro · wireless
+- [ ] RTC-Pro
+- [ ] PC / Android / Switch
+- [ ] Back buttons + trigger locks
+- [ ] 1000 mAh, USB-C
+- [ ] Standard
+- [ ] RTC-One
+- [ ] USB-C braided cable
+- [ ] Hall-effect sticks
+- [ ] Gyro on Switch
+- [ ] Mobile
+- [ ] RTC-Grip
+- [ ] Bluetooth / 2.4G
+- [ ] Fits 6.1–7.1 inch phones
+- [ ] Pass-through USB-C
+
+### downloads.html（6 处）
+
+- [ ] Recommended
+- [ ] Chrome / Edge / Opera · Windows · macOS · Linux
+- [ ] Firmware
+- [ ] Utility
+- [ ] Why a web tool
+- [ ] No 200 MB installer, no admin rights
+
+### index.html（1 处）
+
+- [ ] RedThunder
+
+### keyboards.html（19 处）
+
+- [ ] 90% · ANSI
+- [ ] RTK-90 Gasket
+- [ ] Hot-swap · 3/5-pin MX
+- [ ] USB-C / 2.4G / Bluetooth
+- [ ] Per-key RGB
+- [ ] Configure &gt;&gt;
+- [ ] RTK-75 Wireless
+- [ ] Hot-swap · ISO/ANSI
+- [ ] USB-C / 2.4G / Bluetooth
+- [ ] QMK-compatible firmware
+- [ ] Firmware &gt;&gt;
+- [ ] RTK-65 Low-profile
+- [ ] Low-profile hot-swap
+- [ ] USB-C wired
+- [ ] White / black
+- [ ] Ask support &gt;&gt;
+- [ ] Common to every board
+- [ ] Same firmware, same configurator
+- [ ] Open Keyboard Center
+
+### mice.html（13 处）
+
+- [ ] Wireless · 58 g
+- [ ] RTM-Pro
+- [ ] 26,000 DPI · 650 IPS
+- [ ] 80 M click switches
+- [ ] USB-C fast charge
+- [ ] Wired · 62 g
+- [ ] RTM-Lite
+- [ ] 26,000 DPI
+- [ ] 1 kHz polling
+- [ ] Matte / gloss finish
+- [ ] Coming next
+- [ ] Next release
+- [ ] Ask support &gt;&gt;
+
+### support.html（2 处）
+
+- [ ] Still stuck?
+- [ ] Send the details, get a real answer
+
+---
+
+硬编码合计：**87 处**；词典现有词条：**107 条**（含 en / zh-CN 双语）。

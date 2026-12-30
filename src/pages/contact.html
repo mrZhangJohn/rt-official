@@ -1,0 +1,66 @@
+<!--
+meta
+title: Contact | RedThunder Support, Business & Distribution
+desc: Contact RedThunder for order support, firmware questions, warranty or distribution. Official stores on ten Amazon marketplaces.
+slug: /contact.html
+og: https://redthundergame.com/img/hero-1600.jpg
+-->
+{{> head}}
+{{> header}}
+
+<main id="main">
+  <section class="page-head">
+    <div class="wrap">
+      <h1 data-i18n="contact.title">Contact us</h1>
+      <p data-i18n="contact.lead">Questions about an order, a firmware build, or a bulk purchase — reach the team directly.</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <div class="contact-grid">
+        <div>
+          <dl>
+            <div class="contact-item">
+              <dt data-i18n="contact.email">Support email</dt>
+              <dd><a href="mailto:redthundergame@gmail.com">redthundergame@gmail.com</a></dd>
+            </div>
+            <div class="contact-item">
+              <dt data-i18n="contact.biz">Business &amp; distribution</dt>
+              <dd><a href="mailto:redthundergame@gmail.com">redthundergame@gmail.com</a></dd>
+            </div>
+            <div class="contact-item">
+              <dt data-i18n="contact.address">Company</dt>
+              <dd>Shenzhen RedThunder E-Commerce Co., Ltd.<br><span class="muted" data-i18n="contact.pending">To be confirmed</span></dd>
+            </div>
+          </dl>
+        </div>
+
+        <div>
+          <form class="form-row" action="mailto:redthundergame@gmail.com" method="post" enctype="text/plain">
+            <div class="field">
+              <label for="c-name">Name</label>
+              <input id="c-name" name="name" type="text" required autocomplete="name">
+            </div>
+            <div class="field">
+              <label for="c-mail">Email</label>
+              <input id="c-mail" name="email" type="email" required autocomplete="email">
+            </div>
+            <div class="field">
+              <label for="c-order">Store / order number</label>
+              <input id="c-order" name="order" type="text" placeholder="e.g. amazon.de · 302-1234567-1234567">
+            </div>
+            <div class="field">
+              <label for="c-msg">Message</label>
+              <textarea id="c-msg" name="message" rows="6" required></textarea>
+            </div>
+            <p class="notice">This form opens your mail client. Replace <code>action</code> with a form endpoint (Formspree / Cloudflare Worker + Resend) when the mailbox is ready.</p>
+            <button class="btn primary" type="submit">Send</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+{{> footer}}

@@ -1,0 +1,11 @@
+# 旧站（凡科）路径 -> 新站路径，保持搜索引擎收录与外部链接不失效
+/cpzs                /keyboards.html        301
+/cpzs/               /keyboards.html        301
+/QA                  /support.html          301
+/QA/                 /support.html          301
+/gsjj                /about.html            301
+/gsjj/               /about.html            301
+/lxwm                /contact.html          301
+/lxwm/               /contact.html          301
+/products.html       /keyboards.html        301
+/index.html          /                      301

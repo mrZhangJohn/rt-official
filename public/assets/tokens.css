@@ -1,0 +1,48 @@
+/* =========================================================
+   RedThunder 设计令牌（唯一改主题的地方）
+   站点所有颜色/圆角/字号都从这里取；换主题只改这一份
+   ========================================================= */
+:root{
+  /* 品牌 */
+  --brand:#d81f26;
+  --brand-hover:#ee2b33;
+  --brand-ink:#ffffff;
+  --brand-soft:rgba(216,31,38,.14);
+
+  /* 底色与层级 */
+  --bg:#0a0a0c;
+  --bg-2:#101014;
+  --panel:#14141a;
+  --panel-2:#1a1a21;
+  --panel-3:#212129;
+  --line:rgba(255,255,255,.09);
+  --line-soft:rgba(255,255,255,.06);
+  --line-strong:rgba(255,255,255,.16);
+
+  /* 文字 */
+  --text:#f3f4f6;
+  --text-strong:#ffffff;
+  --muted:#9ca1aa;
+  --muted-dim:#71767e;
+
+  /* 圆角 */
+  --r-sm:8px;
+  --r-md:12px;
+  --r-lg:18px;
+  --r-xl:26px;
+  --r-pill:999px;
+
+  /* 阴影 */
+  --shadow-card:0 18px 40px rgba(0,0,0,.45);
+  --shadow-hero:0 30px 80px rgba(0,0,0,.55);
+
+  /* 版式 */
+  --wrap:1180px;
+  --gutter:clamp(16px,4vw,40px);
+  --font-ui:"Inter","Helvetica Neue",-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  --font-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+
+  /* 节奏 */
+  --header-h:64px;
+  --ease:cubic-bezier(.22,.61,.36,1);
+}

@@ -1,0 +1,62 @@
+<!--
+meta
+title: Drivers & Tools | RedThunder Firmware, Configurator, Test Utility
+desc: Download RedThunder firmware packages, open the browser-based Keyboard Center configurator, and run the key test utility. No account, no bundled installer.
+slug: /downloads.html
+og: https://redthundergame.com/img/keyboard-1400.jpg
+-->
+{{> head}}
+{{> header}}
+
+<main id="main">
+  <section class="page-head">
+    <div class="wrap">
+      <h1 data-i18n="cat.downloads.title">Drivers &amp; Tools</h1>
+      <p data-i18n="cat.downloads.lead">Firmware, configuration software and test utilities. No account required, no bundled installers.</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <div class="grid">
+
+        <article class="card">
+          <span class="tag">Recommended</span>
+          <h3 data-i18n="downloads.driver">Keyboard Center (web)</h3>
+          <p data-i18n="downloads.driver.desc">Remap keys, build layers and set lighting — straight in the browser over WebHID. Nothing to install.</p>
+          <p class="meta-line">Chrome / Edge / Opera · Windows · macOS · Linux</p>
+          <a class="btn primary" href="/keyboard-center/" data-i18n="nav.center">Keyboard Center</a>
+        </article>
+
+        <article class="card">
+          <span class="tag">Firmware</span>
+          <h3 data-i18n="downloads.firmware">Firmware packages</h3>
+          <p data-i18n="downloads.firmware.desc">Per-model .bin files with release notes. Flash over USB-C, keep a backup before you start.</p>
+          <p class="meta-line" data-i18n="downloads.soon">Coming with the first public release</p>
+          <a class="btn ghost" href="/support.html" data-i18n="nav.support">Support</a>
+        </article>
+
+        <article class="card">
+          <span class="tag">Utility</span>
+          <h3 data-i18n="downloads.tool">Test utility</h3>
+          <p data-i18n="downloads.tool.desc">Key tester and matrix inspector for diagnosing chatter and dead keys.</p>
+          <p class="meta-line" data-i18n="downloads.soon">Coming with the first public release</p>
+          <a class="btn ghost" href="/keyboard-center/" data-i18n="nav.center">Keyboard Center</a>
+        </article>
+
+      </div>
+    </div>
+  </section>
+
+  <section class="section alt">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">Why a web tool</p>
+        <h2>No 200 MB installer, no admin rights</h2>
+        <p>The configurator speaks the same protocol as our desktop builds: one shared definition, so a keymap you build in the browser loads identically in firmware. Firmware flashing stays a manual, documented step — we will not auto-flash your board.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+{{> footer}}
