@@ -3,11 +3,11 @@
 #   -Fix 提示  : 只报告，不改文件
 # 检查项：meta 完整性 / h1 唯一 / token 残留 / 内链死链 / i18n 词条对齐 / 疑似硬编码文案 / 体积
 
-param([switch]$Quiet)
+param([switch]$Quiet, [string]$DistDir = "dist")
 
 $ErrorActionPreference = "Stop"
 $root  = Split-Path -Parent $PSScriptRoot
-$dist  = Join-Path $root "dist"
+$dist  = Join-Path $root $DistDir
 $pages = Join-Path $root "src\pages"
 $strf  = Join-Path $root "src\data\strings.json"
 
@@ -43,8 +43,21 @@ foreach ($h in $htmls) {
 }
 
 Write-Host "`n[2] 内链与资源（dist 内是否存在）"
+# 自动识别部署前缀（根部署为 "/"，子路径部署如 "/rt-official/"）
+$bpPrefix = "/"
+$probe = Join-Path $dist "index.html"
+if (Test-Path $probe) {
+  $pt = Get-Content -LiteralPath $probe -Raw -Encoding UTF8
+  $pm = [regex]::Match($pt, 'href="([^"]*)assets/tokens\.css"')
+  if ($pm.Success -and $pm.Groups[1].Value) { $bpPrefix = $pm.Groups[1].Value }
+}
+if ($bpPrefix -ne "/") { Write-Host "  部署前缀：$bpPrefix" -ForegroundColor DarkGray }
+
 function Exists($url) {
   $pathPart = ($url -split "[?#]")[0]
+  if ($bpPrefix -ne "/" -and $pathPart.StartsWith($bpPrefix)) {
+    $pathPart = "/" + $pathPart.Substring($bpPrefix.Length)
+  }
   if ($pathPart -eq "" -or $pathPart -eq "/") { return (Test-Path (Join-Path $dist "index.html")) }
   $rel = $pathPart.TrimStart("/")
   $abs = Join-Path $dist ($rel -replace "/", "\")

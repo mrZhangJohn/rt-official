@@ -1,8 +1,13 @@
 # 零依赖构建脚本（不需要 npm / Node）
 # 作用：合并 partials、注入每页 meta、把文案词典打成 JS、复制静态资源到 dist\
 # 用法：pwsh -File .\build.ps1
+#       pwsh -File .\build.ps1 -BasePath /rt-official/   # 部署在子路径时用（如 GitHub 项目站）
+#       pwsh -File .\build.ps1 -BasePath /                # 默认，绑自有域名时用
 
-param([string]$OutDir = "dist")
+param(
+  [string]$OutDir   = "dist",
+  [string]$BasePath = "/"
+)
 
 $ErrorActionPreference = "Stop"
 $root     = $PSScriptRoot
@@ -12,6 +17,29 @@ $public   = Join-Path $root "public"
 $strings  = Join-Path $root "src\data\strings.json"
 $dist     = Join-Path $root $OutDir
 $siteUrl  = "https://redthundergame.com"
+
+# 规范化子路径：保证以 / 开头和结尾（"/" 表示根部署，不做改写）
+if (-not $BasePath.StartsWith("/")) { $BasePath = "/" + $BasePath }
+if (-not $BasePath.EndsWith("/"))   { $BasePath = $BasePath + "/" }
+$bpPrefix = $BasePath.TrimEnd("/")            # 例如 "/rt-official"，根部署时为空串
+
+# 把页面里的根路径链接改写到子路径下（根部署时原样返回）
+function Add-BasePath([string]$html) {
+  if ($script:bpPrefix -eq "") { return $html }
+  $p = $script:bpPrefix
+  # href/src 以单个 / 开头（排除 //example.com 协议相对地址）
+  $html = [regex]::Replace($html, '((?:href|src)=")/(?![/])', "`$1$p/")
+  # srcset 可能有多段，逐段判断
+  $html = [regex]::Replace($html, 'srcset="([^"]*)"', {
+    param($m)
+    $segments = foreach ($seg in ($m.Groups[1].Value -split ',')) {
+      $s = $seg.Trim()
+      if ($s.StartsWith("/") -and -not $s.StartsWith("//")) { $p + $s } else { $s }
+    }
+    'srcset="' + ($segments -join ', ') + '"'
+  })
+  return $html
+}
 
 # 1. 清空 dist
 if (Test-Path $dist) { Remove-Item -LiteralPath $dist -Recurse -Force }
@@ -66,6 +94,9 @@ foreach ($page in $pages) {
   $titleKey = "title." + $(if ($page.BaseName -eq "index") { "home" } else { $page.BaseName })
   if ($meta.titlekey) { $titleKey = $meta.titlekey }
   $body = $body.Replace("{{TITLEKEY}}", $titleKey)
+  $body = $body.Replace("{{BASEPATH}}",  $BasePath)
+
+  $body = Add-BasePath $body
 
   $target = Join-Path $dist $page.Name
   Set-Content -LiteralPath $target -Value $body -Encoding UTF8
@@ -89,4 +120,4 @@ Set-Content -LiteralPath (Join-Path $dist "sitemap.xml") -Value ($sm -join "`n")
 
 $totalKb = [Math]::Round(((Get-ChildItem -LiteralPath $dist -Recurse -File | Measure-Object Length -Sum).Sum / 1KB), 1)
 Write-Host ""
-Write-Host ("dist 完成：{0} 个页面，全部资源 {1} KB" -f $pages.Count, $totalKb)
+Write-Host ("dist 完成：{0} 个页面，全部资源 {1} KB，部署路径 {2}" -f $pages.Count, $totalKb, $BasePath)

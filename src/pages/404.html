@@ -28,4 +28,23 @@ og: https://redthundergame.com/img/hero-1600.jpg
   </section>
 </main>
 
+<script>
+  // 旧站路径兜底：GitHub Pages 不读 _redirects，这里补一层客户端跳转
+  // 换到支持 301 的托管（Netlify / 阿里云 CDN）时，_redirects 会先生效，本段无副作用
+  (function () {
+    var BASE = "{{BASEPATH}}";
+    var MAP = {
+      "cpzs": "keyboards.html",
+      "qa": "support.html",
+      "gsjj": "about.html",
+      "lxwm": "contact.html",
+      "products.html": "keyboards.html",
+      "products": "keyboards.html"
+    };
+    var key = location.pathname.replace(/\/+$/, "").split("/").pop().toLowerCase();
+    var hit = MAP[key] || MAP[key.replace(/\.html$/, "")];
+    if (hit) location.replace(BASE + hit);
+  })();
+</script>
+
 {{> footer}}

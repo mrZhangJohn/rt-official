@@ -86,12 +86,35 @@ HTML 里用 `srcset` + `sizes` 两档就够，卡片图统一 `aspect-ratio:16/1
 
 ## 七、发布
 
-产物是纯静态 `dist\`，两条路：
+一条命令：
 
-1. **Cloudflare Pages（境外，不用备案）**：Dashboard → Workers & Pages → Create → Pages → Upload assets → 拖 `dist` 进去 → 拿到 `xxx.pages.dev` → 绑 `redthundergame.com`。
-   注意 `_redirects` 只有 Cloudflare/Netlify 认；同时把 404 页面设为 `404.html`（Pages 默认就找根目录的 404.html）。
-2. **阿里云 OSS + CDN（境内，需在现有备案下接入）**：OSS 开静态网站托管（默认首页 `index.html`、错误页 `404.html`），CDN 回源 OSS 并绑定域名。
-   `_redirects` 无效，需要在 CDN 里配 URL 重写规则（老的 `/cpzs`、`/QA`、`/gsjj`、`/lxwm`）。
+```powershell
+pwsh -File .\publish.ps1                  # 构建 -> 门禁 -> 推送发布分支
+pwsh -File .\publish.ps1 -Message "改产品型号"
+```
+
+脚本会自己判断部署路径：仓库名是 `<用户名>.github.io` 就是根路径（`/`），其他仓库名自动变成子路径（`/<仓库名>/`），并把页面里所有 `href`/`src`/`srcset` 的根路径引用改写成带前缀。
+
+### GitHub Pages（当前方案）
+
+1. 建空仓库（Public，不勾 README/.gitignore/license），`git remote add origin https://github.com/<用户名>/<仓库名>.git`；
+2. `pwsh -File .\publish.ps1`；
+3. 首次去仓库 **Settings → Pages**，Source 选 **Deploy from a branch → `gh-pages` → `/ (root)`**。
+
+访问地址 `https://<用户名>.github.io/<仓库名>/`。源码在 `main` 分支，产物在 `gh-pages` 分支（每次发布是一条独立提交，不带源码历史）。
+
+**限制**：GitHub Pages 不读 `_redirects`，旧站的 `/cpzs`、`/QA`、`/gsjj`、`/lxwm` 靠 `404.html` 里的客户端跳转兜底（已实现）。要做真正的 301，得换 Netlify 或阿里云 CDN 层重写。
+
+### 绑自有域名（redthundergame.com）
+
+两种做法，任选：
+
+1. **继续用 GitHub Pages**：仓库里放 `CNAME` 文件（内容 `redthundergame.com`），阿里云 DNS 加 `A` 记录到 GitHub Pages 的 4 个 IP，或 `CNAME www → <用户名>.github.io`；然后在 `build.ps1` 用根路径重新构建发布（`-BasePath "/"`，绑域名后是根路径）。
+2. **换 Netlify / 阿里云 OSS+CDN**（境内需在现有备案下接入）：Netlify 直接吃 `_redirects`；阿里云要在 CDN 配 URL 重写规则替代 `_redirects`。
+
+### 阿里云 OSS + CDN（境内方案）
+
+OSS 开静态网站托管（默认首页 `index.html`、错误页 `404.html`），CDN 回源 OSS 并绑定域名；`_redirects` 无效，需在 CDN 里配 URL 重写规则。
 
 ## 八、当前占位（等真实资料）
 

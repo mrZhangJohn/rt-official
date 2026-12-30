@@ -1,5 +1,8 @@
 # 构建产物（发布走 gh-pages 分支）
 dist/
+dist-deploy/
+tmpbuild/
+preview/
 # 上传用压缩包
 *.zip
 # 验收截图
@@ -7,3 +10,4 @@ shots/
 # 系统噪音
 Thumbs.db
 desktop.ini
+
