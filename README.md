@@ -2,6 +2,9 @@
 
 零依赖静态站。只要 PowerShell 7 和 Python（仅用于本地预览），不需要 npm、不需要 Node 包。
 
+- 线上预览：<https://mrZhangJohn.github.io/rt-official/>（GitHub Pages，`gh-pages` 分支，子路径部署）
+- 仓库：<https://github.com/mrZhangJohn/rt-official>（源码在 `main`，产物在 `gh-pages`）
+
 ## 一、日常命令
 
 ```powershell
