@@ -1,0 +1,17 @@
+[
+  {
+    "code": "en",
+    "label": "English",
+    "short": "EN",
+    "prefix": "",
+    "dir": "ltr",
+    "default": true
+  },
+  {
+    "code": "zh-CN",
+    "label": "中文",
+    "short": "中文",
+    "prefix": "/zh-CN",
+    "dir": "ltr"
+  }
+]

@@ -1,15 +1,18 @@
 # 质量门禁：构建后自动跑一遍，任何一项 FAIL 都会以非零码退出
 # 用法：pwsh -File .\tools\verify.ps1
-#   -Fix 提示  : 只报告，不改文件
-# 检查项：meta 完整性 / h1 唯一 / token 残留 / 内链死链 / i18n 词条对齐 / 疑似硬编码文案 / 体积
+#   -DistDir  dist    : 指定构建产物目录
+#   -Quiet            : 只输出失败与提醒
+# 检查项：meta 完整性 / h1 唯一 / lang 一致 / hreflang 齐全 / 内链死链 /
+#         i18n 词条对齐 / 疑似硬编码文案 / 体积 / sitemap 覆盖
 
 param([switch]$Quiet, [string]$DistDir = "dist")
 
 $ErrorActionPreference = "Stop"
-$root  = Split-Path -Parent $PSScriptRoot
-$dist  = Join-Path $root $DistDir
-$pages = Join-Path $root "src\pages"
-$strf  = Join-Path $root "src\data\strings.json"
+$root     = Split-Path -Parent $PSScriptRoot
+$dist     = Join-Path $root $DistDir
+$pages    = Join-Path $root "src\pages"
+$dataDir  = Join-Path $root "src\data"
+$i18nDir  = Join-Path $dataDir "i18n"
 
 if (-not (Test-Path $dist)) { Write-Host "先跑 build.ps1" -ForegroundColor Red; exit 1 }
 
@@ -18,28 +21,66 @@ function Ok($m)   { if (-not $Quiet) { Write-Host "  OK    $m" -ForegroundColor 
 function Bad($m)  { Write-Host "  FAIL  $m" -ForegroundColor Red; $script:fail++ }
 function Warn($m) { Write-Host "  warn  $m" -ForegroundColor Yellow; $script:warn++ }
 
-$dict = Get-Content -LiteralPath $strf -Raw -Encoding UTF8 | ConvertFrom-Json
-$langs = $dict.PSObject.Properties.Name
+# ---- 语言清单与词典 ----
+$locales = Get-Content -LiteralPath (Join-Path $dataDir "locales.json") -Raw -Encoding UTF8 | ConvertFrom-Json
+$defaultLocale = @($locales | Where-Object { $_.default }) | Select-Object -First 1
+if (-not $defaultLocale) { $defaultLocale = $locales[0] }
 
-Write-Host "`n[1] 页面 meta / 结构"
-$htmls = Get-ChildItem -LiteralPath $dist -Filter *.html -File
+$dicts = @{}
+foreach ($l in $locales) {
+  $f = Join-Path $i18nDir "$($l.code).json"
+  if (Test-Path -LiteralPath $f) { $dicts[$l.code] = Get-Content -LiteralPath $f -Raw -Encoding UTF8 | ConvertFrom-Json -AsHashtable }
+  else { $dicts[$l.code] = @{} }
+}
+$ref = @($dicts[$defaultLocale.code].Keys)
+
+# 由相对路径推断期望语种（首段目录名匹配 prefix）
+$prefixMap = @{}
+foreach ($l in $locales) { if ($l.prefix) { $prefixMap[$l.prefix.TrimStart('/')] = $l.code } }
+function Expected-Lang([string]$relPath) {
+  $first = ($relPath -split '[\\/]')[0]
+  if ($script:prefixMap.ContainsKey($first)) { return $script:prefixMap[$first] }
+  return $script:defaultLocale.code
+}
+
+# 站点页面（排除 keyboard-center 独立应用，它不走本站 meta 规范）
+$htmls = Get-ChildItem -LiteralPath $dist -Recurse -Filter *.html -File |
+  Where-Object { $_.FullName -notmatch '\\keyboard-center\\' }
+
+Write-Host "`n[1] 页面 meta / 结构 / 语种"
 foreach ($h in $htmls) {
   $t = Get-Content -LiteralPath $h.FullName -Raw -Encoding UTF8
-  $n = $h.Name
+  $n = $h.FullName.Replace($dist, "").TrimStart("\")
+  $expectLang = Expected-Lang $n
 
   $title = [regex]::Match($t, "<title[^>]*>(.*?)</title>", "Singleline").Groups[1].Value
   if (-not $title -or $title.Trim() -eq "RedThunder") { Bad "$n title 缺失或过短" } else { Ok "$n title" }
 
   $h1 = ([regex]::Matches($t, "<h1[ >]")).Count
-  if ($n -eq "404.html") { } elseif ($h1 -ne 1) { Bad "$n h1 数量 = $h1（应为 1）" } else { Ok "$n h1" }
+  if ($h.Name -eq "404.html") { } elseif ($h1 -ne 1) { Bad "$n h1 数量 = $h1（应为 1）" } else { Ok "$n h1" }
 
   if ($t -notmatch '<meta name="description" content="[^"]{20,}"') { Bad "$n description 缺失或过短" }
   if ($t -notmatch '<link rel="canonical" href="https://')      { Bad "$n canonical 缺失" }
   if ($t -notmatch '<meta property="og:title"')                 { Bad "$n og:title 缺失" }
   if ($t -notmatch '<meta property="og:image"')                 { Bad "$n og:image 缺失" }
-  if ($t -notmatch '<html[^>]+lang="[a-zA-Z\-]+"')              { Bad "$n html lang 缺失" }
-  if ($t -match '\{\{')                                          { Bad "$n 有未替换的 {{token}}" }
-  if ($t -match 'missing partial')                               { Bad "$n partial 未找到" }
+
+  $langM = [regex]::Match($t, '<html[^>]+lang="([a-zA-Z\-]+)"')
+  if (-not $langM.Success) { Bad "$n html lang 缺失" }
+  elseif ($langM.Groups[1].Value -ne $expectLang) { Bad "$n lang=$($langM.Groups[1].Value)，路径要求 $expectLang" }
+  else { Ok "$n lang=$expectLang" }
+
+  # hreflang：每语言一条 + x-default
+  $alt = ([regex]::Matches($t, 'rel="alternate" hreflang="([^"]+)"'))
+  $expectAlt = $locales.Count + 1
+  if ($h.Name -eq "404.html") { }
+  elseif ($alt.Count -ne $expectAlt) { Bad "$n hreflang 有 $($alt.Count) 条（应为 $expectAlt）" }
+  else {
+    $codes = @($alt | ForEach-Object { $_.Groups[1].Value })
+    if ($codes -notcontains "x-default") { Bad "$n hreflang 缺 x-default" } else { Ok "$n hreflang $($alt.Count) 条" }
+  }
+
+  if ($t -match '\{\{')               { Bad "$n 有未替换的 {{token}}" }
+  if ($t -match 'missing partial')    { Bad "$n partial 未找到" }
 }
 
 Write-Host "`n[2] 内链与资源（dist 内是否存在）"
@@ -72,19 +113,18 @@ foreach ($h in $htmls) {
     $u = $m.Groups[1].Value
     if ($seen.ContainsKey($u)) { continue }
     $seen[$u] = $true
-    if (-not (Exists $u)) { Bad "死链 $u  （出现在 $($h.Name)）" }
+    if (-not (Exists $u)) { Bad "死链 $u  （出现在 $($h.FullName.Replace($dist,'').TrimStart('\'))）" }
   }
 }
 if ($seen.Count -gt 0) { Ok "检查 $($seen.Count) 个站内目标" }
 
 Write-Host "`n[3] i18n 词条对齐（各语种 key 必须一致）"
-$ref = @($dict.en.PSObject.Properties.Name)
-foreach ($l in $langs) {
-  $keys = @($dict.$l.PSObject.Properties.Name)
-  $miss = @($ref | Where-Object { $keys -notcontains $_ })
+foreach ($l in $locales) {
+  $keys = @($dicts[$l.code].Keys)
+  $miss  = @($ref | Where-Object { $keys -notcontains $_ })
   $extra = @($keys | Where-Object { $ref -notcontains $_ })
-  if ($miss.Count)  { Bad "$l 缺 $($miss.Count) 条: $($miss -join ', ')" } else { Ok "$l 词条齐（$($keys.Count)）" }
-  if ($extra.Count) { Warn "$l 多出 $($extra.Count) 条: $($extra -join ', ')" }
+  if ($miss.Count)  { Bad "$($l.code) 缺 $($miss.Count) 条: $($miss -join ', ')" } else { Ok "$($l.code) 词条齐（$($keys.Count)）" }
+  if ($extra.Count) { Warn "$($l.code) 多出 $($extra.Count) 条: $($extra -join ', ')" }
 }
 
 Write-Host "`n[4] 页面用了但词典里没有的 key"
@@ -102,7 +142,6 @@ foreach ($p in (Get-ChildItem -LiteralPath $pages -Filter *.html)) {
   $t = Get-Content -LiteralPath $p.FullName -Raw -Encoding UTF8
   $t = [regex]::Replace($t, "(?s)<script.*?</script>|<style.*?</style>|<!--.*?-->", "")
   $t = [regex]::Replace($t, '\{\{>.*?\}\}', "")
-  # 已接词典的元素整段排除（含 data-i18n / data-i18n-html 的标签）
   $t = [regex]::Replace($t, '<(\w+)([^>]*data-i18n(?:-[\w]+)?="[^"]*"[^>]*)>[^<]*</\1>', '<$1$2></$1>')
   $hits = @()
   foreach ($m in [regex]::Matches($t, ">([^<>{}]{2,80})<")) {
@@ -123,7 +162,6 @@ $imgRefs = @{}
 foreach ($h in $htmls) {
   $t = Get-Content -LiteralPath $h.FullName -Raw -Encoding UTF8
   foreach ($m in [regex]::Matches($t, '/img/[^"'' )]+')) { $imgRefs[$m.Value] = $true }
-  foreach ($m in [regex]::Matches($t, 'width="(\d+)" height="(\d+)"')) { }
 }
 foreach ($u in $imgRefs.Keys) {
   $abs = Join-Path $dist ($u.TrimStart("/") -replace "/", "\")
@@ -142,7 +180,10 @@ Write-Host "`n[7] sitemap 覆盖"
 $sm = Get-Content -LiteralPath (Join-Path $dist "sitemap.xml") -Raw -Encoding UTF8
 $locs = ([regex]::Matches($sm, "<loc>([^<]+)</loc>")).Count
 $realPages = @($htmls | Where-Object { $_.Name -ne "404.html" }).Count
-if ($locs -lt $realPages) { Warn "sitemap 只有 $locs 条，页面 $realPages 个" } else { Ok "$locs 条 loc" }
+$expectLocs = $realPages
+if ($locs -lt $expectLocs) { Warn "sitemap 只有 $locs 条，页面 $realPages 个" } else { Ok "$locs 条 loc（$realPages 个页面 × $($locales.Count) 语种）" }
+$altCount = ([regex]::Matches($sm, "xhtml:link")).Count
+Ok "sitemap hreflang 注解 $altCount 条"
 
 Write-Host ""
 if ($fail -gt 0) { Write-Host "结果：$fail 项失败，$warn 项提醒" -ForegroundColor Red; exit 1 }

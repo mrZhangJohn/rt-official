@@ -17,8 +17,8 @@ pwsh -File .\tools\content-report.ps1     # 生成 TODO-CONTENT.md（还有哪�
 python -m http.server 8099 --directory dist   # 本地预览 http://127.0.0.1:8099/
 ```
 
-验收小工具：任意页面加 `?selftest=1`，左下角浮层显示当前语言、页面标题、i18n 节点数、缺词条清单。
-`?lang=en` / `?lang=zh-CN` 可直接锁定语言（会记进 localStorage），方便发给同事看某一语种版本。
+验收小工具：任意页面加 `?selftest=1`，左下角浮层显示当前语种、访问路径、页面标题、i18n 节点数与「未注入」清单。
+语种由 URL 路径决定：`/` 是英文，`/zh-CN/` 是中文。切换语言就是点导航里的语言按钮——真实 URL，可分享、可收藏、可被搜索引擎索引。
 
 ## 二、目录
 
@@ -31,7 +31,9 @@ site\
 ├─ src\
 │  ├─ partials\           # head.html  header.html  footer.html
 │  ├─ pages\              # 一个文件 = 一个页面（含 meta 注释块）
-│  ├─ data\strings.json   # 词典：en / zh-CN 两套，key 完全对齐
+│  ├─ data\
+│  │  ├─ locales.json     # 语言清单（code / prefix / dir / default），构建循环的唯一依据
+│  │  └─ i18n\            # 每语种一个词典文件：en.json、zh-CN.json，key 完全对齐
 │  └─ assets\orig\        # 原始大图（压缩前的源）
 ├─ public\                # 原样复制进 dist
 │  ├─ assets\             # tokens.css  site.css  i18n.js  favicon.svg
@@ -58,16 +60,27 @@ og: https://redthundergame.com/img/xxx-1600.jpg
 ```
 
 3. 正文用 `{{> head}}` / `{{> header}}` / `{{> footer}}` 包住；
-4. 文案节点写成 `<h1 data-i18n="xxx.title">Keyboards</h1>`，再到 `strings.json` 两个语种里各补一条；
+4. 文案节点写成 `<h1 data-i18n="xxx.title">Keyboards</h1>`，再到 `src\data\i18n\` 每个语种文件里各补一条同 key 的译文（构建时直接写进 HTML）；
 5. 跑 `build.ps1` + `verify.ps1`，标题的 i18n key 会自动生成为 `title.xxx`（首页是 `title.home`）。
 
 ## 四、加一个语种
 
-1. 打开 `src\data\strings.json`，复制 `"en"` 那一整段，改成 `"ja"`（或 `fr`、`de`），把 value 换成译文；
-   **key 一字不改**，`verify.ps1` 会检查各语种 key 是否完全对齐。
-2. 想让它出现在语言按钮循环里：改 `assets\i18n.js` 里的 `var ORDER = ['en','zh-CN']`（加 `'ja'`）。
-3. 若要让搜索引擎真正收录该语种（而不只是运行时切换），后续再加“构建期多语种”：给 `build.ps1` 补一个循环，
-   按语种渲染到 `dist\ja\...` 并互相加 `<link rel="alternate" hreflang>`。
+两步，不改任何代码：
+
+1. 复制 `src\data\i18n\en.json` 为 `de.json`，把 value 换成译文（**key 一字不改**）；
+2. 在 `src\data\locales.json` 末尾加一行：
+
+```json
+{"code":"de","label":"Deutsch","short":"DE","prefix":"/de","dir":"ltr"}
+```
+
+跑 `build.ps1`，`dist\de\` 下全部页面自动产出，`<html lang="de">`、canonical、hreflang 矩阵、语言切换器一并生成，内链自动带 `/de/` 前缀。
+
+`verify.ps1` 会检查各语种 key 是否对齐、每页 hreflang 条数是否等于「语言数 + 1」、`lang` 与目录前缀是否一致。
+
+规则：`"default": true` 的语种占根路径（不需要 prefix）；404 只输出一份，跟随默认语言。缺词条自动回落默认语言，构建时会在末尾提示。
+
+> 德语、法语、西班牙语等要面向欧盟市场前，先补 Impressum / Privacy / Terms 三页（德国 DDG 第 5 条强制），见 `TODO-CONTENT.md`。
 
 ## 五、换图
 

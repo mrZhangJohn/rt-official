@@ -2,7 +2,8 @@
 
 > 生成方式：`pwsh -File .\tools\content-report.ps1`
 > 每一条「硬编码文案」= 现在写死在页面里、切换语言时不会跟着变。
-> 处理办法：给它加 data-i18n 属性（值为词条 key），再到 src\data\strings.json 的每个语种节点里补一条同 key 的译文。
+> 处理办法：给它加 data-i18n 属性（值为词条 key），再到 `src\data\i18n\<语种>.json` 里补同 key 的译文——构建时自动写进 HTML。
+> 语种清单见 `src\data\locales.json`；加语种 = 新建一个 json + 加一行，不改代码。
 
 ## 一、必须替换的占位内容
 
@@ -14,6 +15,7 @@
 | 产品规格 | 各产品卡下方参数行 | 同上 | 需要真实参数 |
 | 产品图 | 3 张通用场景图复用 | img\ | 每个 SKU 一张 |
 | 联系方式表单 | action=mailto | contact.html | 建议换 Formspree 或 Worker+Resend |
+| 欧盟合规页 | 无 Impressum / Privacy / Terms | 全站 footer | 开德语/法语站前必须补 |
 
 ## 二、各页硬编码文案（需接 data-i18n）
 
@@ -133,4 +135,4 @@
 
 ---
 
-硬编码合计：**87 处**；词典现有词条：**107 条**（含 en / zh-CN 双语）。
+硬编码合计：**87 处**；词典现有词条：**117 条 × 2 语种**（en / zh-CN）。

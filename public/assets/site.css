@@ -38,7 +38,8 @@ p{margin:0}
   border:1px solid var(--line-strong);background:var(--panel-2);color:var(--text);
   transition:background .18s var(--ease),border-color .18s var(--ease),transform .18s var(--ease);
 }
-.lang-btn{height:34px;padding:0 12px;font-size:12px;letter-spacing:.06em}
+.lang-btn{height:34px;padding:0 12px;font-size:12px;letter-spacing:.06em;display:inline-flex;align-items:center;justify-content:center}
+.lang-btn:hover{background:var(--panel-3);border-color:var(--line-strong)}
 .btn{height:46px;padding:0 24px;font-size:14px;display:inline-flex;align-items:center;gap:8px}
 .btn:hover{background:var(--panel-3);border-color:var(--line-strong);transform:translateY(-1px)}
 .btn.primary{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
