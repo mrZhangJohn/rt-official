@@ -17,19 +17,23 @@
     return v || btn.getAttribute('title') || '';
   }
 
-  /* 主图切换：淡出 → 换源 → 淡入，避免生硬跳变 */
+  /* 主图切换：短暂压低透明度 → 换源 → 恢复。恢复有兜底定时器，避免 load 未触发时卡在半透明 */
   function swapImage(img, btn) {
     var src = btn.getAttribute('data-img');
     if (!img || !src || img.getAttribute('src') === src) return;
     var srcset = btn.getAttribute('data-imgset');
     img.classList.add('is-swapping');
+    var finished = false;
     var done = function () {
+      if (finished) return;
+      finished = true;
       img.classList.remove('is-swapping');
     };
     var apply = function () {
       img.setAttribute('src', src);
       if (srcset) { img.setAttribute('srcset', srcset); } else { img.removeAttribute('srcset'); }
       if (img.complete) { done(); } else { img.addEventListener('load', done, { once: true }); }
+      window.setTimeout(done, 700);
     };
     if (window.requestAnimationFrame) { window.setTimeout(apply, 110); } else { apply(); }
   }
