@@ -484,6 +484,7 @@ main{flex:1 1 auto;display:flex;flex-direction:column;align-items:center}
   </div>
 </div>
 
+<script src="./via.js"></script>
 <script>
 /* =========================================================
    1. 键盘 / 小配列 SVG 生成（纯矢量，无外部素材）
@@ -764,6 +765,18 @@ const CONN_MODES = {
 
 let hidDev = null;
 let connMode = 'usb';
+let devInfo = null;      /* 握手结果：协议版本 / 固件版本 / 层数 */
+let viaClient = null;    /* VIA 协议客户端实例，改键时复用 */
+
+/* ?mock=1 时用的假设备：没有真机也能把整条链路跑通、可截图存档 */
+const MOCK_DEVICE = {
+  __mock: true,
+  productName: 'RT-LINE 84 模拟设备',
+  vendorId: 0x1A86,
+  productId: 0x5803,
+  collections: [{ usagePage: 0xFF60, usage: 0x61 }],
+  opened: true
+};
 
 function connErrHTML(e, prefix){
   const name = (e && e.name) || 'Error';
@@ -848,6 +861,15 @@ const HID_FILTERS = [
 /* 点击即弹浏览器原生 HID 授权框：没选到 → 提示；连上 → 进设备主页 */
 async function connectFlow(){
   if (hidDev){ location.hash = '#/home'; return; }
+
+  /* 无真机联调入口：?mock=1 直接用模拟设备跑完握手 */
+  if (new URLSearchParams(location.search).get('mock') === '1'){
+    hidDev = MOCK_DEVICE;
+    await probeVia(hidDev);
+    location.hash = '#/home';
+    return;
+  }
+
   if (!('hid' in navigator)){
     toast('当前浏览器不支持 WebHID，请用 Chrome / Edge 打开', 'bad');
     return;
@@ -874,13 +896,43 @@ async function connectFlow(){
   }
   hidDev = d;
   if (document.getElementById('connGo')) connRenderAction();
+  await probeVia(d);
   location.hash = '#/home';
+}
+
+/* 连上之后才是真活：握手一次，拿协议版本 / 固件版本 / 层数
+   任一命令没响应只记错，不阻断进主页——固件没实现协议时也要能看到设备信息 */
+async function probeVia(d){
+  devInfo = { ok: false, proto: null, fw: null, layers: null, errors: [], mock: !!(d && d.__mock) };
+  try {
+    const t = devInfo.mock
+      ? new RTVia.MockTransport({ rows: 6, cols: 16, layers: 2 })
+      : new RTVia.WebHIDTransport(d);
+    viaClient = new RTVia.ViaClient(t);
+    const info = await viaClient.handshake();
+    devInfo.proto  = info.proto;
+    devInfo.fw     = info.fw;
+    devInfo.layers = info.layers;
+    devInfo.errors = info.errors;
+    devInfo.ok = info.proto !== null;
+    /* 再读一次 0 层 (0,0) 的键值：能读出来就证明 keymap 通路也通了 */
+    if (devInfo.ok){
+      try { devInfo.sample = await viaClient.getKeycode(0, 0, 0); }
+      catch (e2) { devInfo.errors.push('键位：' + ((e2 && e2.message) || '读取失败')); }
+    }
+  } catch (e) {
+    devInfo.errors.push((e && e.message) || '握手失败');
+  }
+  return devInfo;
 }
 
 async function disconnectDevice(){
   const name = hidDev ? (hidDev.productName || '设备') : '设备';
   try { if (hidDev && hidDev.opened) await hidDev.close(); } catch (e) { /* 已断开则忽略 */ }
   hidDev = null;
+  if (viaClient && viaClient.t && viaClient.t.close){ try { viaClient.t.close(); } catch (e2) { /* 忽略 */ } }
+  viaClient = null;
+  devInfo = null;
   if (document.getElementById('connGo')) connRenderAction();
   if (location.hash === '#/home') location.hash = '#/';
   else route();
@@ -941,12 +993,19 @@ sheetBody.addEventListener('click', async (e) => {
 function renderHome(){
   const d = hidDev;
   if (!d) return;
+  const p = devInfo || {};
   document.getElementById('homeName').textContent = d.productName || 'RT-LINE 键盘';
   const cols = Array.from(d.collections || []).map(c => hex4(c.usagePage) + '/' + hex4(c.usage));
   document.getElementById('homeMeta').innerHTML =
     '<span><b>VID : PID</b> ' + hex4(d.vendorId) + ' : ' + hex4(d.productId) + '</span>' +
     '<span><b>授权接口</b> ' + (cols.join('　') || '—') + '</span>' +
-    '<span><b>通道</b> WebHID · 已打开</span>';
+    '<span><b>通道</b> WebHID · 已打开</span>' +
+    '<span><b>VIA 协议</b> ' + (p.proto != null ? hex4(p.proto) : '未响应') + '</span>' +
+    '<span><b>固件版本</b> ' + (p.fw != null ? '0x' + p.fw.toString(16).toUpperCase().padStart(8, '0') : '未上报') + '</span>' +
+    '<span><b>可用层数</b> ' + (p.layers != null ? p.layers + ' 层' : '未上报') + '</span>' +
+    '<span><b>键位通路</b> ' + (p.sample != null ? '可读，首键 ' + hex4(p.sample) : '未验证') + '</span>' +
+    (p.mock ? '<span><b>来源</b> 模拟设备（?mock=1），非真机数据</span>' : '') +
+    ((p.errors && p.errors.length) ? '<span><b>未通过项</b> ' + p.errors.join('；') + '</span>' : '');
   const kbEl = document.getElementById('homeKb');
   if (!kbEl.dataset.done){ kbEl.innerHTML = keyboardSVG(); kbEl.dataset.done = '1'; }
 }
