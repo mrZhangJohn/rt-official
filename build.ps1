@@ -106,14 +106,16 @@ function Add-LangPrefix([string]$html, [string]$prefix) {
 function Add-BasePath([string]$html) {
   if ($script:bpPrefix -eq "") { return $html }
   $p = $script:bpPrefix
-  $html = [regex]::Replace($html, '((?:href|src)=")/(?![/])', "`$1$p/")
-  $html = [regex]::Replace($html, 'srcset="([^"]*)"', {
+  # data-img 是色卡切换用的图源，必须和 src 一起加前缀，否则子路径部署下切图 404
+  $html = [regex]::Replace($html, '((?:href|src|data-img)=")/(?![/])', "`$1$p/")
+  $html = [regex]::Replace($html, '(srcset|data-imgset)="([^"]*)"', {
       param($m)
-      $segments = foreach ($seg in ($m.Groups[1].Value -split ',')) {
+      $attr = $m.Groups[1].Value
+      $segments = foreach ($seg in ($m.Groups[2].Value -split ',')) {
         $s = $seg.Trim()
-        if ($s.StartsWith("/") -and -not $s.StartsWith("//")) { $p + $s } else { $s }
+        if ($s -ne "" -and $s.StartsWith("/") -and -not $s.StartsWith("//")) { $p + $s } else { $s }
       }
-      'srcset="' + ($segments -join ', ') + '"'
+      $attr + '="' + ($segments -join ', ') + '"'
     })
   return $html
 }
