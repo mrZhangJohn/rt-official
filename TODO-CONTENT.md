@@ -19,14 +19,13 @@
 
 ## 二、各页硬编码文案（需接 data-i18n）
 
-### about.html（6 处）
+### about.html（5 处）
 
 - [ ] Engineering
 - [ ] Firmware in-house
 - [ ] Distribution
 - [ ] Ten marketplaces
 - [ ] Company
-- [ ] Shenzhen RedThunder E-Commerce Co., Ltd.
 
 ### audio.html（15 处）
 
@@ -46,11 +45,10 @@
 - [ ] Headphone jack on front
 - [ ] Volume knob
 
-### contact.html（9 处）
+### contact.html（8 处）
 
 - [ ] support@redthunder.online
 - [ ] support@redthunder.online
-- [ ] Shenzhen RedThunder E-Commerce Co., Ltd.
 - [ ] redthundergame.com
 - [ ] Name
 - [ ] Email
@@ -89,14 +87,9 @@
 
 - [ ] RedThunder
 
-### keyboards.html（19 处）
+### keyboards.html（14 处）
 
-- [ ] 90% · ANSI
-- [ ] RTK-90 Gasket
-- [ ] Hot-swap · 3/5-pin MX
-- [ ] USB-C / 2.4G / Bluetooth
-- [ ] Per-key RGB
-- [ ] Configure &gt;&gt;
+- [ ] K84 Wireless Combo
 - [ ] RTK-75 Wireless
 - [ ] Hot-swap · ISO/ANSI
 - [ ] USB-C / 2.4G / Bluetooth
@@ -127,6 +120,21 @@
 - [ ] Next release
 - [ ] Ask support &gt;&gt;
 
+### product-k84.html（12 处）
+
+- [ ] K84 Wireless Combo
+- [ ] K84 Wireless Combo
+- [ ] Layout
+- [ ] Connection
+- [ ] Battery
+- [ ] Runtime
+- [ ] Sleep
+- [ ] Keyboard light
+- [ ] Mouse light
+- [ ] Key lifetime
+- [ ] Keycaps
+- [ ] Mouse weight
+
 ### support.html（2 处）
 
 - [ ] Still stuck?
@@ -134,4 +142,4 @@
 
 ---
 
-硬编码合计：**86 处**；词典现有词条：**119 条 × 2 语种**（en / zh-CN）。
+硬编码合计：**91 处**；词典现有词条：**181 条 × 2 语种**（en / zh-CN）。
