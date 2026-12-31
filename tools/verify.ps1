@@ -59,7 +59,14 @@ foreach ($h in $htmls) {
   $h1 = ([regex]::Matches($t, "<h1[ >]")).Count
   if ($h.Name -eq "404.html") { } elseif ($h1 -ne 1) { Bad "$n h1 数量 = $h1（应为 1）" } else { Ok "$n h1" }
 
-  if ($t -notmatch '<meta name="description" content="[^"]{20,}"') { Bad "$n description 缺失或过短" }
+  # description 长度按视觉宽度算：CJK 记 2，拉丁记 1（中英文同一门槛，避免中文误判）
+  $descM = [regex]::Match($t, '<meta name="description" content="([^"]*)"')
+  if (-not $descM.Success) { Bad "$n description 缺失" }
+  else {
+    $w = 0
+    foreach ($ch in $descM.Groups[1].Value.ToCharArray()) { if ([int]$ch -ge 0x2E80) { $w += 2 } else { $w += 1 } }
+    if ($w -lt 40) { Bad "$n description 过短（视觉宽度 $w < 40）" }
+  }
   if ($t -notmatch '<link rel="canonical" href="https://')      { Bad "$n canonical 缺失" }
   if ($t -notmatch '<meta property="og:title"')                 { Bad "$n og:title 缺失" }
   if ($t -notmatch '<meta property="og:image"')                 { Bad "$n og:image 缺失" }
@@ -81,6 +88,25 @@ foreach ($h in $htmls) {
 
   if ($t -match '\{\{')               { Bad "$n 有未替换的 {{token}}" }
   if ($t -match 'missing partial')    { Bad "$n partial 未找到" }
+
+  # 结构化数据：除 404 外每页至少一个 ld+json，且必须能被 JSON 解析
+  $lds = [regex]::Matches($t, '(?s)<script type="application/ld\+json">(.*?)</script>')
+  if ($h.Name -ne "404.html") {
+    if ($lds.Count -eq 0) { Bad "$n 缺 JSON-LD" }
+    foreach ($ld in $lds) {
+      try { $null = $ld.Groups[1].Value | ConvertFrom-Json } catch { Bad "$n JSON-LD 语法错误：$($_.Exception.Message)" }
+    }
+  }
+
+  # 静态资源版本化：css/js 必须带 ?v=
+  foreach ($am in [regex]::Matches($t, '(?:href|src)="[^"]*?/assets/[^"?]+\.(?:css|js)"')) {
+    Bad "$n 资源未打版本号：$($am.Value)"
+  }
+
+  # 首屏 preload：仅首页必须
+  if ($h.Name -eq "index.html") {
+    if ($t -notmatch '<link rel="preload" as="image"') { Bad "$n 缺首屏图 preload" } else { Ok "$n preload" }
+  }
 }
 
 Write-Host "`n[2] 内链与资源（dist 内是否存在）"
@@ -89,7 +115,8 @@ $bpPrefix = "/"
 $probe = Join-Path $dist "index.html"
 if (Test-Path $probe) {
   $pt = Get-Content -LiteralPath $probe -Raw -Encoding UTF8
-  $pm = [regex]::Match($pt, 'href="([^"]*)assets/tokens\.css"')
+  # 资源已带 ?v= 查询串，探测时要容忍版本后缀
+  $pm = [regex]::Match($pt, '(?:href|src)="([^"]*?)assets/tokens\.css(?:\?v=[^"]*)?"')
   if ($pm.Success -and $pm.Groups[1].Value) { $bpPrefix = $pm.Groups[1].Value }
 }
 if ($bpPrefix -ne "/") { Write-Host "  部署前缀：$bpPrefix" -ForegroundColor DarkGray }

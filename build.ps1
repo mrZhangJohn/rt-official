@@ -139,12 +139,86 @@ function Get-Hreflang([string]$slug) {
   return ($out -join "`n")
 }
 
+# JSON 字符串转义（JSON-LD 用；必须挡住引号、反斜杠、换行与控制字符）
+function JEsc([string]$s) {
+  if ([string]::IsNullOrEmpty($s)) { return "" }
+  $s = $s.Replace('\', '\\').Replace('"', '\"')
+  $s = $s -replace "[\r\n\t]+", ' '
+  $s = $s -replace '[\x00-\x1f]', ' '
+  return $s
+}
+
+# 首屏图 preload：只有首页有 hero，其他页返回空
+# 放在 Add-BasePath 之后注入，所以路径自己拼 BasePath（img/ 本来就不参与语言前缀）
+function Get-Preload([string]$pageKey) {
+  if ($pageKey -ne "home") { return "" }
+  $b = $script:BasePath
+  return '<link rel="preload" as="image" href="' + $b + 'img/hero-1600.jpg" imagesrcset="' + $b +
+         'img/hero-800.jpg 800w, ' + $b + 'img/hero-1600.jpg 1600w" imagesizes="100vw" fetchpriority="high">'
+}
+
+# 结构化数据：每页一个 @graph（WebPage + 面包屑），首页另有 body 内联的 Organization/WebSite
+function Get-JsonLd([string]$pageKey, [string]$lang, [string]$prefix, [string]$titleText, [string]$descText, [string]$canonical) {
+  if ($pageKey -eq "404") { return "" }
+  $orgId  = $script:siteUrl + "/#org"
+  $siteId = $script:siteUrl + "/#website"
+  # siteUrl 不带结尾斜杠：prefix 为空时得 "/"，为 "/zh-CN" 时得 "/zh-CN/"
+  $homeUrl = $script:siteUrl + $prefix + "/"
+
+  $wp = '{"@type":"WebPage","@id":"' + (JEsc $canonical) + '#webpage","url":"' + (JEsc $canonical) +
+        '","name":"' + (JEsc $titleText) + '","description":"' + (JEsc $descText) +
+        '","inLanguage":"' + (JEsc $lang) + '","isPartOf":{"@id":"' + $siteId +
+        '"},"about":{"@id":"' + $orgId + '"}}'
+
+  # 面包屑：首页本身不出面包屑；内页 = 首页 > 当前页
+  if ($pageKey -eq "home") {
+    $graph = $wp
+  } else {
+    $shortName = T $lang ("nav." + $pageKey)
+    if (-not $shortName) { $shortName = $titleText }
+    $homeName = T $lang "nav.home"
+    if (-not $homeName) { $homeName = "Home" }
+    $bc = '{"@type":"BreadcrumbList","@id":"' + (JEsc $canonical) + '#breadcrumb","itemListElement":[' +
+          '{"@type":"ListItem","position":1,"name":"' + (JEsc $homeName) + '","item":"' + (JEsc $homeUrl) + '"},' +
+          '{"@type":"ListItem","position":2,"name":"' + (JEsc $shortName) + '","item":"' + (JEsc $canonical) + '"}]}'
+    $graph = $wp + ',' + $bc
+  }
+
+  return '<script type="application/ld+json">' + "`n" +
+         '{"@context":"https://schema.org","@graph":[' + "`n" + $graph + "`n" + ']}' + "`n" + '</script>'
+}
+
+# 静态资源版本化：css/js 加 ?v=<内容哈希前 8 位>，切长缓存后改内容能立即失效
+function Add-AssetVersion([string]$html) {
+  return [regex]::Replace($html, '((?:href|src)=")(/assets/[^"?]+)(")', {
+      param($m)
+      $u = $m.Groups[2].Value
+      if ($script:assetVer.ContainsKey($u)) { return $m.Groups[1].Value + $script:assetVer[$u] + $m.Groups[3].Value }
+      return $m.Value
+    })
+}
+
 # 1. 清空 dist
 if (Test-Path $dist) { Remove-Item -LiteralPath $dist -Recurse -Force }
 New-Item -ItemType Directory -Force -Path $dist | Out-Null
 
 # 2. 复制静态资源（含 keyboard-center 独立应用）
 Copy-Item -Path (Join-Path $public "*") -Destination $dist -Recurse -Force
+
+# 2b. 静态资源版本表：css/js 按内容哈希打 ?v=（改名不改路径，切长缓存后可安全失效）
+$script:assetVer = @{}
+foreach ($f in (Get-ChildItem -LiteralPath (Join-Path $dist "assets") -File -ErrorAction SilentlyContinue |
+                Where-Object { $_.Extension -in '.css', '.js' })) {
+  $h = (Get-FileHash -LiteralPath $f.FullName -Algorithm SHA256).Hash.Substring(0, 8).ToLower()
+  $script:assetVer["/assets/" + $f.Name] = "/assets/" + $f.Name + "?v=" + $h
+}
+
+# 2c. 语言 404 映射：GitHub Pages 只认根 404.html，根页据此把访客送到对应语种的 404
+$lang404Map = @{}
+foreach ($l in $locales) {
+  if ($l.prefix) { $lang404Map[$l.code] = $BasePath + $l.prefix.TrimStart("/") + "/404.html" }
+}
+$script:lang404Json = if ($lang404Map.Count) { ConvertTo-Json -InputObject $lang404Map -Compress } else { "{}" }
 
 # 3. 读 partials
 $partialMap = @{}
@@ -161,9 +235,8 @@ foreach ($loc in $locales) {
   Write-Host ("`n[{0}]  lang={1}  prefix={2}" -f $loc.label, $loc.code, $(if ($loc.prefix) { $loc.prefix } else { "/" })) -ForegroundColor Cyan
 
   foreach ($page in $pages) {
-    # 404 只输出一份（放根路径，默认语言）
-    if ($page.BaseName -eq "404" -and $loc.code -ne $defaultLocale.code) { continue }
-
+    # 404 每语种各出一份（根 404.html + /zh-CN/404.html），
+    # GitHub Pages 只会用根那份，故根 404 里带语言前缀跳转兜底
     $body = Get-Content -LiteralPath $page.FullName -Raw -Encoding UTF8
 
     # 页头元信息：<!--title: .. | desc: .. | slug: .. | og: .. -->
@@ -209,6 +282,9 @@ foreach ($loc in $locales) {
     # 构建期把正文文案写进 HTML
     $body = Inject-Text $body $loc.code
 
+    # 静态资源打版本号（必须在路径改写之前，否则 key 对不上）
+    $body = Add-AssetVersion $body
+
     # 内链语言前缀 -> 部署前缀 -> 最后注入含绝对/带前缀路径的三个块
     $body = Add-LangPrefix $body $loc.prefix
     $body = Add-BasePath $body
@@ -219,6 +295,9 @@ foreach ($loc in $locales) {
     $body = $body.Replace("{{CANONICAL}}", $canonical)
     $body = $body.Replace("{{HREFLANG}}",  (Get-Hreflang $altSlug))
     $body = $body.Replace("{{LANGSWITCH}}", (Get-LangSwitch $loc.code $altSlug))
+    $body = $body.Replace("{{PRELOAD}}",  (Get-Preload $pageKey))
+    $body = $body.Replace("{{JSONLD}}",   (Get-JsonLd $pageKey $loc.code $loc.prefix $titleText $descText $canonical))
+    $body = $body.Replace("{{LANG404MAP}}", $script:lang404Json)
 
     foreach ($mk in [regex]::Matches($body, 'data-i18n="([^"]+)"')) { $usedKeys[$mk.Groups[1].Value] = $true }
 

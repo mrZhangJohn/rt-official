@@ -33,6 +33,7 @@ og: https://redthundergame.com/img/hero-1600.jpg
   // 换到支持 301 的托管（Netlify / 阿里云 CDN）时，_redirects 会先生效，本段无副作用
   (function () {
     var BASE = "{{BASEPATH}}";
+    var LANG404 = {{LANG404MAP}};
     var MAP = {
       "cpzs": "keyboards.html",
       "qa": "support.html",
@@ -41,9 +42,26 @@ og: https://redthundergame.com/img/hero-1600.jpg
       "products.html": "keyboards.html",
       "products": "keyboards.html"
     };
-    var key = location.pathname.replace(/\/+$/, "").split("/").pop().toLowerCase();
-    var hit = MAP[key] || MAP[key.replace(/\.html$/, "")];
-    if (hit) location.replace(BASE + hit);
+
+    // 去掉部署前缀，还原成站内相对路径
+    var p = location.pathname;
+    if (BASE !== "/" && p.indexOf(BASE) === 0) p = "/" + p.slice(BASE.length).replace(/^\/+/, "");
+    var segs = p.split("/").filter(Boolean);
+    var langDir = segs.length > 1 ? segs[0] : "";
+
+    // 1) 旧站路径兜底优先：已知旧路径即使是死链也要送到对应页面（带语言前缀时保持在该语种）
+    var last = (segs.length ? segs[segs.length - 1] : "").toLowerCase();
+    var hit = MAP[last] || MAP[last.replace(/\.html$/, "")];
+    if (hit) {
+      var pre = (langDir ? langDir + "/" : "");
+      location.replace(BASE.replace(/\/+$/, "") + "/" + pre + hit);
+      return;
+    }
+
+    // 2) 语言兜底：非默认语种目录下的其他死链，送到该语种自己的 404
+    if (LANG404[langDir] && !/\/404\.html$/.test(p)) {
+      location.replace(LANG404[langDir]);
+    }
   })();
 </script>
 

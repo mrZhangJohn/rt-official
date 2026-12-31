@@ -145,15 +145,28 @@ og: https://redthundergame.com/img/hero-1600.jpg
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
-  "@type": "Organization",
-  "name": "RedThunder",
-  "legalName": "Shenzhen RedThunder E-Commerce Co., Ltd.",
-  "url": "https://redthundergame.com/",
-  "logo": "https://redthundergame.com/assets/favicon.svg",
-  "sameAs": [
-    "https://www.amazon.com/redthunder",
-    "https://www.amazon.de/-/en/stores/RedThunder/page/4CF9EE1B-8252-4B7F-A994-BB6040956CAF",
-    "https://www.amazon.co.uk/redthunder"
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://redthundergame.com/#org",
+      "name": "RedThunder",
+      "legalName": "Shenzhen RedThunder E-Commerce Co., Ltd.",
+      "url": "https://redthundergame.com/",
+      "logo": "https://redthundergame.com/assets/favicon.svg",
+      "sameAs": [
+        "https://www.amazon.com/redthunder",
+        "https://www.amazon.de/-/en/stores/RedThunder/page/4CF9EE1B-8252-4B7F-A994-BB6040956CAF",
+        "https://www.amazon.co.uk/redthunder"
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://redthundergame.com/#website",
+      "url": "https://redthundergame.com/",
+      "name": "RedThunder",
+      "inLanguage": ["en", "zh-CN"],
+      "publisher": { "@id": "https://redthundergame.com/#org" }
+    }
   ]
 }
 </script>
