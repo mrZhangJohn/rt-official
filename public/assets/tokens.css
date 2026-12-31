@@ -1,29 +1,81 @@
 /* =========================================================
    RedThunder 设计令牌（唯一改主题的地方）
-   站点所有颜色/圆角/字号都从这里取；换主题只改这一份
+   两套色板：暗色（默认）/ 亮色
+   · 默认跟随系统 prefers-color-scheme，无需 JS
+   · 需要强制某一套时：<html data-theme="light"> 或 data-theme="dark"
+   · 实现：颜色用 CSS light-dark(亮, 暗) 取两端；不支持该函数的浏览器
+     保持下面的暗色基线（恒定暗色，绝不会出现白底白字）
+   site.css 里只允许出现 var()，不得写死颜色
    ========================================================= */
+
+/* ---------- 暗色基线：旧浏览器回退值，同时是 light-dark 的暗端 ---------- */
 :root{
-  /* 品牌 */
-  --brand:#d81f26;
-  --brand-hover:#ee2b33;
-  --brand-ink:#ffffff;
-  --brand-soft:rgba(216,31,38,.14);
+  color-scheme: light dark;
 
-  /* 底色与层级 */
-  --bg:#0a0a0c;
-  --bg-2:#101014;
-  --panel:#14141a;
-  --panel-2:#1a1a21;
-  --panel-3:#212129;
-  --line:rgba(255,255,255,.09);
-  --line-soft:rgba(255,255,255,.06);
-  --line-strong:rgba(255,255,255,.16);
+  --d-brand:#d81f26;
+  --d-brand-hover:#ee2b33;
+  --d-brand-ink:#ffffff;
+  --d-brand-soft:rgba(216,31,38,.14);
+  --d-brand-line:rgba(216,31,38,.30);
 
-  /* 文字 */
-  --text:#f3f4f6;
-  --text-strong:#ffffff;
-  --muted:#9ca1aa;
-  --muted-dim:#71767e;
+  --d-bg:#0a0a0c;
+  --d-bg-2:#101014;
+  --d-panel:#14141a;
+  --d-panel-2:#1a1a21;
+  --d-panel-3:#212129;
+  --d-line:rgba(255,255,255,.09);
+  --d-line-soft:rgba(255,255,255,.06);
+  --d-line-strong:rgba(255,255,255,.16);
+
+  --d-text:#f3f4f6;
+  --d-text-strong:#ffffff;
+  --d-muted:#9ca1aa;
+  --d-muted-dim:#7d828a;   /* 原 #71767e 在 #101014 上只有 4.15，提到 4.9 过 AA */
+
+  --d-header:rgba(10,10,12,.82);
+  --d-nav:rgba(10,10,12,.97);
+  --d-chip:rgba(10,10,12,.50);
+  --d-photo:#ffffff;
+  --d-photo-frame:var(--d-line);
+  --d-swatch-ring:rgba(255,255,255,.38);
+  --d-swatch-ring-2:rgba(255,255,255,.70);
+  --d-shadow-card:0 18px 40px rgba(0,0,0,.45);
+  --d-shadow-hero:0 30px 80px rgba(0,0,0,.55);
+  --d-stage:radial-gradient(120% 100% at 50% 0%,#1b1b23 0%,#1a1a21 60%);
+
+  /* ---------- 语义层（组件只认这一层，先全部指向暗色） ---------- */
+  --brand:var(--d-brand);
+  --brand-hover:var(--d-brand-hover);
+  --brand-ink:var(--d-brand-ink);
+  /* 红色小字（12px 以下角标/kicker）：暗底上用更亮的红才够 AA 4.5 */
+  --brand-text:var(--d-brand);
+  --brand-soft:var(--d-brand-soft);
+  --brand-line:var(--d-brand-line);
+
+  --bg:var(--d-bg);
+  --bg-2:var(--d-bg-2);
+  --panel:var(--d-panel);
+  --panel-2:var(--d-panel-2);
+  --panel-3:var(--d-panel-3);
+  --line:var(--d-line);
+  --line-soft:var(--d-line-soft);
+  --line-strong:var(--d-line-strong);
+
+  --text:var(--d-text);
+  --text-strong:var(--d-text-strong);
+  --muted:var(--d-muted);
+  --muted-dim:var(--d-muted-dim);
+
+  --header-bg:var(--d-header);
+  --nav-bg:var(--d-nav);
+  --chip-bg:var(--d-chip);
+  --photo-bg:var(--d-photo);
+  --photo-frame:var(--d-photo-frame);
+  --swatch-ring:var(--d-swatch-ring);
+  --swatch-ring-2:var(--d-swatch-ring-2);
+  --shadow-card:var(--d-shadow-card);
+  --shadow-hero:var(--d-shadow-hero);
+  --stage-grad:var(--d-stage);
 
   /* 圆角 */
   --r-sm:8px;
@@ -31,10 +83,6 @@
   --r-lg:18px;
   --r-xl:26px;
   --r-pill:999px;
-
-  /* 阴影 */
-  --shadow-card:0 18px 40px rgba(0,0,0,.45);
-  --shadow-hero:0 30px 80px rgba(0,0,0,.55);
 
   /* 版式 */
   --wrap:1180px;
@@ -45,4 +93,51 @@
   /* 节奏 */
   --header-h:64px;
   --ease:cubic-bezier(.22,.61,.36,1);
+}
+
+/* ---------- 亮 / 暗双端：light-dark() 自动跟随系统 ---------- */
+/* 若某个声明不被浏览器接受，语义层会自动退回上面的暗色基线 */
+@supports (color: light-dark(#fff,#000)){
+  :root{
+    --brand:light-dark(#c81a21,var(--d-brand));
+    --brand-hover:light-dark(#a9151b,var(--d-brand-hover));
+    --brand-text:light-dark(#c81a21,#ff6159);
+    --brand-soft:light-dark(rgba(200,26,33,.10),var(--d-brand-soft));
+    --brand-line:light-dark(rgba(200,26,33,.28),var(--d-brand-line));
+
+    --bg:light-dark(#f7f8fa,var(--d-bg));
+    --bg-2:light-dark(#eef0f4,var(--d-bg-2));
+    --panel:light-dark(#ffffff,var(--d-panel));
+    --panel-2:light-dark(#f2f3f7,var(--d-panel-2));
+    --panel-3:light-dark(#e7e9ef,var(--d-panel-3));
+    --line:light-dark(rgba(17,22,32,.10),var(--d-line));
+    --line-soft:light-dark(rgba(17,22,32,.07),var(--d-line-soft));
+    --line-strong:light-dark(rgba(17,22,32,.20),var(--d-line-strong));
+
+    --text:light-dark(#1b1f27,var(--d-text));
+    --text-strong:light-dark(#0b0e14,var(--d-text-strong));
+    --muted:light-dark(#545b68,var(--d-muted));
+    --muted-dim:light-dark(#5f6673,var(--d-muted-dim));
+
+    --header-bg:light-dark(rgba(247,248,250,.86),var(--d-header));
+    --nav-bg:light-dark(rgba(247,248,250,.98),var(--d-nav));
+    --chip-bg:light-dark(rgba(17,22,32,.05),var(--d-chip));
+    --photo-frame:light-dark(rgba(17,22,32,.10),var(--d-photo-frame));
+    --swatch-ring:light-dark(rgba(17,22,32,.22),var(--d-swatch-ring));
+    --swatch-ring-2:light-dark(rgba(17,22,32,.50),var(--d-swatch-ring-2));
+    --shadow-card:light-dark(0 10px 28px rgba(17,22,32,.09),var(--d-shadow-card));
+    --shadow-hero:light-dark(0 20px 50px rgba(17,22,32,.12),var(--d-shadow-hero));
+    --stage-grad:light-dark(
+      radial-gradient(120% 100% at 50% 0%,#ffffff 0%,#f2f3f7 60%),
+      var(--d-stage));
+  }
+}
+
+/* ---------- 手动强制（可选钩子，未接 UI；F12 里可验证） ---------- */
+:root[data-theme="light"]{color-scheme:light}
+:root[data-theme="dark"]{color-scheme:dark}
+
+/* 首屏（hero）恒用暗色基底：配图是暗场景照，亮色主题下不翻转 */
+:root{
+  --hero-base:#0a0a0c;
 }

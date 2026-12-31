@@ -72,7 +72,7 @@ class CDP:
             pass
 
 
-def capture(url, out, width=1440, height=900, full=False, wait=1.6, scale=1, js=''):
+def capture(url, out, width=1440, height=900, full=False, wait=1.6, scale=1, js='', scheme=None):
     port = 9333
     browser = find_browser()
     profile = tempfile.mkdtemp(prefix="rt-shot-")
@@ -93,6 +93,10 @@ def capture(url, out, width=1440, height=900, full=False, wait=1.6, scale=1, js=
             cdp.send("Emulation.setDeviceMetricsOverride", {
                 "width": width, "height": height, "deviceScaleFactor": scale, "mobile": width < 600,
             })
+            if scheme:
+                # 真实模拟系统主题偏好，走的就是 prefers-color-scheme 这条路
+                cdp.send("Emulation.setEmulatedMedia",
+                         {"features": [{"name": "prefers-color-scheme", "value": scheme}]})
             cdp.send("Page.navigate", {"url": url})
             time.sleep(wait)  # 等字体与懒加载图
             if js:
@@ -144,8 +148,10 @@ def main():
     ap.add_argument("--wait", type=float, default=1.6)
     ap.add_argument("--scale", type=int, default=1)
     ap.add_argument("--eval", dest="js", default="")
+    ap.add_argument("--scheme", choices=["light", "dark"], default=None,
+                    help="模拟系统主题偏好（prefers-color-scheme）")
     a = ap.parse_args()
-    capture(a.url, a.out, a.width, a.height, a.full, a.wait, a.scale, a.js)
+    capture(a.url, a.out, a.width, a.height, a.full, a.wait, a.scale, a.js, a.scheme)
 
 
 if __name__ == "__main__":
