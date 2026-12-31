@@ -23,21 +23,25 @@ og: https://redthundergame.com/img/hero-1600.jpg
           <dl>
             <div class="contact-item">
               <dt data-i18n="contact.email">Support email</dt>
-              <dd><a href="mailto:redthundergame@gmail.com">redthundergame@gmail.com</a></dd>
+              <dd><a href="mailto:support@redthunder.online">support@redthunder.online</a></dd>
             </div>
             <div class="contact-item">
               <dt data-i18n="contact.biz">Business &amp; distribution</dt>
-              <dd><a href="mailto:redthundergame@gmail.com">redthundergame@gmail.com</a></dd>
+              <dd><a href="mailto:support@redthunder.online">support@redthunder.online</a></dd>
             </div>
             <div class="contact-item">
               <dt data-i18n="contact.address">Company</dt>
-              <dd>Shenzhen RedThunder E-Commerce Co., Ltd.<br><span class="muted" data-i18n="contact.pending">To be confirmed</span></dd>
+              <dd>Shenzhen RedThunder E-Commerce Co., Ltd.<br><span data-i18n="contact.addr">Room 2215, Building C, Bairuida Mansion, Vanke City Community, Bantian Sub-district, Longgang District, Shenzhen, Guangdong, China</span></dd>
+            </div>
+            <div class="contact-item">
+              <dt data-i18n="contact.web">Website</dt>
+              <dd><a href="https://redthundergame.com/">redthundergame.com</a></dd>
             </div>
           </dl>
         </div>
 
         <div>
-          <form class="form-row" action="mailto:redthundergame@gmail.com" method="post" enctype="text/plain">
+          <form class="form-row" action="mailto:support@redthunder.online" method="post" enctype="text/plain">
             <div class="field">
               <label for="c-name">Name</label>
               <input id="c-name" name="name" type="text" required autocomplete="name">
@@ -54,7 +58,7 @@ og: https://redthundergame.com/img/hero-1600.jpg
               <label for="c-msg">Message</label>
               <textarea id="c-msg" name="message" rows="6" required></textarea>
             </div>
-            <p class="notice">This form opens your mail client. Replace <code>action</code> with a form endpoint (Formspree / Cloudflare Worker + Resend) when the mailbox is ready.</p>
+            <p class="notice" data-i18n="contact.formnote">This form opens your email client with the message filled in.</p>
             <button class="btn primary" type="submit">Send</button>
           </form>
         </div>

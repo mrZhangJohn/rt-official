@@ -9,13 +9,13 @@
 
 | 项 | 现在 | 位置 | 说明 |
 | --- | --- | --- | --- |
-| 客服邮箱 | redthundergame@gmail.com | contact.html、footer | 占位，必须换真实邮箱 |
-| 公司地址 | To be confirmed | contact.html | 等真实地址 |
 | 产品型号 | RTK-90 / RTK-75 / RTK-65 / RTM-* / RTA-* / RTC-* | keyboards / mice / audio / controllers | 我按配列起的占位名 |
 | 产品规格 | 各产品卡下方参数行 | 同上 | 需要真实参数 |
 | 产品图 | 3 张通用场景图复用 | img\ | 每个 SKU 一张 |
-| 联系方式表单 | action=mailto | contact.html | 建议换 Formspree 或 Worker+Resend |
+| 联系方式表单 | action=mailto | contact.html | 已指向 support@redthunder.online；建议换 Formspree 或 Worker+Resend 做服务端收信 |
 | 欧盟合规页 | 无 Impressum / Privacy / Terms | 全站 footer | 开德语/法语站前必须补 |
+
+已完成：客服邮箱（support@redthunder.online，域名 MX 已挂阿里云企业邮箱）、公司地址（龙岗区坂田街道万科城社区百瑞达大厦 C 座 2215 室）、Organization 结构化数据（含 email / PostalAddress / contactPoint）。
 
 ## 二、各页硬编码文案（需接 data-i18n）
 
@@ -46,17 +46,16 @@
 - [ ] Headphone jack on front
 - [ ] Volume knob
 
-### contact.html（10 处）
+### contact.html（9 处）
 
-- [ ] redthundergame@gmail.com
-- [ ] redthundergame@gmail.com
+- [ ] support@redthunder.online
+- [ ] support@redthunder.online
 - [ ] Shenzhen RedThunder E-Commerce Co., Ltd.
+- [ ] redthundergame.com
 - [ ] Name
 - [ ] Email
 - [ ] Store / order number
 - [ ] Message
-- [ ] This form opens your mail client. Replace
-- [ ] action
 - [ ] Send
 
 ### controllers.html（15 处）
@@ -135,4 +134,4 @@
 
 ---
 
-硬编码合计：**87 处**；词典现有词条：**117 条 × 2 语种**（en / zh-CN）。
+硬编码合计：**86 处**；词典现有词条：**119 条 × 2 语种**（en / zh-CN）。
