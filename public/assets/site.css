@@ -24,9 +24,8 @@ p{margin:0}
   background:var(--header-bg);backdrop-filter:saturate(160%) blur(14px);
   border-bottom:1px solid var(--line);
 }
-.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;letter-spacing:.02em}
-.brand .mark{width:26px;height:26px;flex:0 0 auto}
-.brand .mark path{fill:var(--brand)}
+/* 品牌字样：无图形标，纯红字；19px/800 属大字号档，红底暗/亮都过 AA(3:1) */
+.brand{display:inline-flex;align-items:center;font-weight:800;font-size:19px;letter-spacing:.02em;color:var(--brand)}
 .brand .sub{display:block;font-size:9px;font-weight:600;letter-spacing:.22em;color:var(--muted-dim);margin-top:2px}
 .site-nav{display:flex;gap:26px;margin-left:auto;font-size:14px;font-weight:600}
 .site-nav a{color:var(--muted);padding:6px 0;border-bottom:2px solid transparent;transition:color .18s var(--ease),border-color .18s var(--ease)}

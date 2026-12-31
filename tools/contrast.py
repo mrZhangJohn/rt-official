@@ -24,6 +24,7 @@ import shot  # 复用浏览器启动与 CDP 连接
 
 # [名称, 选择器, 门槛]
 TARGETS = [
+    ["品牌字样",          ".brand", 3.0],
     ["正文段落",          "body .card p", 4.5],
     ["正文段落(页脚)",     ".footer-note", 4.5],
     ["版权小字",          ".footer-bottom", 4.5],
